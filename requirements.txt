@@ -1,0 +1,13 @@
+Django==4.2.7
+Pillow==10.1.0
+django-crispy-forms==2.1
+crispy-bootstrap5==2023.10
+channels==4.0.0
+channels-redis==4.1.0
+redis==5.0.1
+python-dotenv==1.0.0
+django-ckeditor==6.7.0
+daphne==4.0.0
+whitenoise==6.6.0
+gunicorn==21.2.0
+psycopg2-binary==2.9.9

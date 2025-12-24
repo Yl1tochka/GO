@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Управление постами - Админ-панель{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <h2 class="mb-4"><i class="bi bi-file-text"></i> Управление постами</h2>
+    
+    <!-- Фильтры -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-6">
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Поиск по заголовку или автору..." value="{{ request.GET.search }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="published" class="form-control">
+                        <option value="">Все посты</option>
+                        <option value="yes" {% if request.GET.published == 'yes' %}selected{% endif %}>
+                            Опубликованные
+                        </option>
+                        <option value="no" {% if request.GET.published == 'no' %}selected{% endif %}>
+                            Скрытые
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Поиск
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Таблица постов -->
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Заголовок</th>
+                        <th>Автор</th>
+                        <th>Статус</th>
+                        <th>Просмотры</th>
+                        <th>Рейтинг</th>
+                        <th>Дата</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for post in posts %}
+                    <tr>
+                        <td>{{ post.pk }}</td>
+                        <td>
+                            <a href="{{ post.get_absolute_url }}" target="_blank">
+                                {{ post.title|truncatechars:40 }}
+                            </a>
+                        </td>
+                        <td>
+                            <a href="{% url 'accounts:user_profile' post.author.nickname %}">
+                                {{ post.author.nickname }}
+                            </a>
+                        </td>
+                        <td>
+                            {% if post.is_published %}
+                            <span class="badge bg-success">Опубликован</span>
+                            {% else %}
+                            <span class="badge bg-secondary">Скрыт</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ post.views_count }}</td>
+                        <td>
+                            <i class="bi bi-star-fill text-warning"></i>
+                            {{ post.get_rating|floatformat:1 }}
+                        </td>
+                        <td>{{ post.created_at|date:"d.m.Y" }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'posts:edit' post.slug %}" 
+                                   class="btn btn-outline-primary" title="Редактировать">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'admin_panel:post_toggle' post.pk %}" 
+                                   class="btn btn-outline-{% if post.is_published %}warning{% else %}success{% endif %}" 
+                                   title="{% if post.is_published %}Скрыть{% else %}Опубликовать{% endif %}">
+                                    <i class="bi bi-{% if post.is_published %}eye-slash{% else %}eye{% endif %}"></i>
+                                </a>
+                                <a href="{% url 'admin_panel:post_delete' post.pk %}" 
+                                   class="btn btn-outline-danger" title="Удалить">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4">Посты не найдены</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% if posts.has_other_pages %}
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination justify-content-center mb-0">
+                    {% if posts.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ posts.previous_page_number }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ posts.number }} / {{ posts.paginator.num_pages }}</span>
+                    </li>
+                    {% if posts.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ posts.next_page_number }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

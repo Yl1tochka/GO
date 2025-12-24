@@ -1,0 +1,123 @@
+{% extends 'base.html' %}
+
+{% block title %}Аналитика - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h1 class="mb-4"><i class="bi bi-bar-chart"></i> Аналитика</h1>
+    
+    <div class="row g-4">
+        <!-- Статистика постов -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header text-primary">
+                    <h5 class="mb-0"><i class="bi bi-file-text"></i> Ваши посты</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center mb-4">
+                        <div class="col-6 col-md-3">
+                            <h3 class="text-primary">{{ posts_stats.total }}</h3>
+                            <small class="text-primary">Всего</small>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <h3 class="text-success">{{ posts_stats.total_views }}</h3>
+                            <small class="text-primary">Просмотров</small>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <h3 class="text-warning">{{ posts_stats.avg_rating|floatformat:1 }}</h3>
+                            <small class="text-primary">Ср. рейтинг</small>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <h3 class="text-danger">{{ posts_stats.total_favorites }}</h3>
+                            <small class="text-primary">В избранном</small>
+                        </div>
+                    </div>
+                    
+                    <h6 class="text-primary">Популярные посты:</h6>
+                    <div class="list-group list-group-flush">
+                        {% for post in popular_posts %}
+                        <a href="{{ post.get_absolute_url }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between">
+                                <span>{{ post.title|truncatechars:30 }}</span>
+                                <span>
+                                    <i class="bi bi-eye"></i> {{ post.views_count }}
+                                    <i class="bi bi-star-fill text-warning ms-2"></i> 
+                                    {% if post.rating %}{{ post.rating|floatformat:1 }}{% else %}0{% endif %}
+                                </span>
+                            </div>
+                        </a>
+                        {% empty %}
+                        <div class="list-group-item ">У вас пока нет постов</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Статистика курсов -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header text-primary">
+                    <h5 class="mb-0"><i class="bi bi-book"></i> Ваши курсы</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center mb-4">
+                        <div class="col-6 col-md-3">
+                            <h3 class="text-primary">{{ courses_stats.total }}</h3>
+                            <small class="text-primary">Всего</small>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <h3 class="text-success">{{ courses_stats.total_students }}</h3>
+                            <small class="text-primary">Студентов</small>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <h3 class="text-warning">{{ courses_stats.avg_rating|floatformat:1 }}</h3>
+                            <small class="text-primary">Ср. рейтинг</small>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <h3 class="text-info">{{ courses_stats.completed_count }}</h3>
+                            <small class="text-primary">Завершили</small>
+                        </div>
+                    </div>
+                    
+                    <h6 class="text-primary">Популярные курсы:</h6>
+                    <div class="list-group list-group-flush">
+                        {% for course in popular_courses %}
+                        <a href="{{ course.get_absolute_url }}" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between">
+                                <span>{{ course.title|truncatechars:30 }}</span>
+                                <span>
+                                    <i class="bi bi-people"></i> {{ course.students_count }}
+                                    <i class="bi bi-star-fill text-warning ms-2"></i> 
+                                    {% if course.rating %}{{ course.rating|floatformat:1 }}{% else %}0{% endif %}
+                                </span>
+                            </div>
+                        </a>
+                        {% empty %}
+                        <div class="list-group-item ">У вас пока нет курсов</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Быстрые действия -->
+    <div class="card mt-4">
+        <div class="card-body">
+            <h5 class="text-primary">Быстрые действия</h5>
+            <div class="d-flex gap-3 flex-wrap">
+                <a href="{% url 'posts:create' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg"></i> Создать пост
+                </a>
+                <a href="{% url 'courses:create' %}" class="btn btn-success">
+                    <i class="bi bi-plus-lg"></i> Создать курс
+                </a>
+                <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-person"></i> Мой профиль
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

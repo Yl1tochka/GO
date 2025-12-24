@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+
+{% block title %}Удаление поста - Админ-панель{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Удаление поста</h4>
+                </div>
+                <div class="card-body">
+                    <p>Вы уверены, что хотите удалить пост "<strong>{{ post.title }}</strong>"?</p>
+                    <p class="text-muted">Автор: {{ post.author.nickname }}</p>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'admin_panel:posts_manage' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Отмена
+                        </a>
+                        <form method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Удалить
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

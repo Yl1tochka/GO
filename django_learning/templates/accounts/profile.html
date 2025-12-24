@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ profile_user.nickname }} - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Профиль -->
+    <div class="card profile-card mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    {% if profile_user.avatar %}
+                        <img src="{{ profile_user.avatar.url }}" alt="" class="avatar-large rounded-circle">
+                    {% else %}
+                        <div class="avatar-large rounded-circle bg-primary d-flex align-items-center justify-content-center">
+                            <span class="display-4 text-white">{{ profile_user.nickname|first|upper }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="col">
+                    <h2 class="mb-1 text-primary">{{ profile_user.nickname }}</h2>
+                    <p class=" mb-2 text-primary ">{{ profile_user.get_full_name }}</p>
+                    {% if profile_user.bio %}
+                        <p class="mb-2 text-primary">{{ profile_user.bio }}</p>
+                    {% endif %}
+                    <div class="d-flex gap-3">
+                        <span class="badge bg-{{ profile_user.role }}">
+                            {{ profile_user.get_role_display }}
+                        </span>
+                        <span class="text-primary">
+                            <i class="bi bi-calendar text-primary"></i>
+                            На сайте с {{ profile_user.created_at|date:"d.m.Y" }}
+                        </span>
+                    </div>
+                </div>
+                {% if is_own_profile %}
+                <div class="col-auto">
+                    <a href="{% url 'accounts:settings' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-gear"></i> Настройки
+                    </a>
+                </div>
+                {% else %}
+                <div class="col-auto">
+                    <a href="{% url 'chat:start' profile_user.pk %}" class="btn btn-primary">
+                        <i class="bi bi-chat-dots"></i> Написать
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tabs -->
+    <ul class="nav nav-tabs mb-4" id="profileTabs">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#posts">
+                <i class="bi bi-file-text"></i> Посты ({{ posts.count }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#courses">
+                <i class="bi bi-book"></i> Курсы ({{ courses.count }})
+            </a>
+        </li>
+        {% if is_own_profile %}
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#favorites">
+                <i class="bi bi-heart"></i> Избранное ({{ favorites.count }})
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#learning">
+                <i class="bi bi-mortarboard"></i> Обучение ({{ enrollments.count }})
+            </a>
+        </li>
+        {% endif %}
+    </ul>
+    
+    <div class="tab-content">
+        <!-- Посты -->
+        <div class="tab-pane fade show active" id="posts">
+            {% if posts %}
+            <div class="row g-4">
+                {% for post in posts %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 post-card">
+                        {% if post.image %}
+                        <img src="{{ post.image.url }}" class="card-img-top" alt="">
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ post.title }}</h5>
+                            <p class="card-text ">{{ post.excerpt|truncatechars:100 }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-{{ post.difficulty }}">
+                                    {{ post.get_difficulty_display }}
+                                </span>
+                                <small class="">
+                                    <i class="bi bi-eye"></i> {{ post.views_count }}
+                                    <i class="bi bi-star ms-2"></i> {{ post.get_rating|floatformat:1 }}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <a href="{{ post.get_absolute_url }}" class="btn btn-sm btn-outline-primary w-100">
+                                Читать
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-file-text display-1 "></i>
+                <p class="mt-3">Постов пока нет</p>
+                {% if is_own_profile %}
+                <a href="{% url 'posts:create' %}" class="btn btn-primary">
+                    Создать первый пост
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Курсы -->
+        <div class="tab-pane fade" id="courses">
+            {% if courses %}
+            <div class="row g-4">
+                {% for course in courses %}
+                <div class="col-md-6">
+                    <div class="card h-100 course-card">
+                        {% if course.image %}
+                        <img src="{{ course.image.url }}" class="card-img-top" alt="">
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ course.title }}</h5>
+                            <p class="card-text ">{{ course.short_description }}</p>
+                            <div class="d-flex gap-2">
+                                <span class="badge bg-{{ course.difficulty }}">
+                                    {{ course.get_difficulty_display }}
+                                </span>
+                                <span class="badge bg-secondary">
+                                    {{ course.get_lessons_count }} уроков
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <a href="{{ course.get_absolute_url }}" class="btn btn-sm btn-outline-primary w-100">
+                                Подробнее
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-book display-1 "></i>
+                <p class="mt-3">Курсов пока нет</p>
+                {% if is_own_profile %}
+                <a href="{% url 'courses:create' %}" class="btn btn-primary">
+                    Создать курс
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+        
+        {% if is_own_profile %}
+        <!-- Избранное -->
+        <div class="tab-pane fade" id="favorites">
+            {% if favorites %}
+            <div class="row g-4">
+                {% for fav in favorites %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ fav.post.title }}</h5>
+                            <p class="card-text ">{{ fav.post.excerpt|truncatechars:100 }}</p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="{{ fav.post.get_absolute_url }}" class="btn btn-sm btn-outline-primary">
+                                Читать
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-heart display-1 "></i>
+                <p class="mt-3">В избранном пока пусто</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Обучение -->
+        <div class="tab-pane fade" id="learning">
+            {% if enrollments %}
+            <div class="row g-4">
+                {% for enrollment in enrollments %}
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ enrollment.course.title }}</h5>
+                            <div class="progress mb-3" style="height: 10px;">
+                                <div class="progress-bar" style="width: {{ enrollment.get_progress }}%"></div>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>Прогресс: {{ enrollment.get_progress }}%</span>
+                                {% if enrollment.is_completed %}
+                                <span class="badge bg-success">Завершен</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            {% if enrollment.current_lesson %}
+                            <a href="{% url 'courses:lesson' enrollment.course.slug enrollment.current_lesson.order %}" 
+                               class="btn btn-sm btn-primary w-100">
+                                Продолжить
+                            </a>
+                            {% else %}
+                            <a href="{{ enrollment.course.get_absolute_url }}" 
+                               class="btn btn-sm btn-outline-primary w-100">
+                                Перейти к курсу
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-5">
+                <i class="bi bi-mortarboard display-1 "></i>
+                <p class="mt-3">Вы пока не записаны ни на один курс</p>
+                <a href="{% url 'courses:list' %}" class="btn btn-primary">
+                    Найти курс
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

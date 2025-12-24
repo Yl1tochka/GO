@@ -1,0 +1,309 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ post.title }} - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Основной контент -->
+        <div class="col-lg-8">
+            <article class="post-article">
+                <!-- Заголовок -->
+                <header class="mb-4">
+                    <div class="d-flex gap-2 mb-3">
+                        <span class="badge bg-{{ post.difficulty }}">
+                            {{ post.get_difficulty_display }}
+                        </span>
+                        {% for tag in post.tags.all %}
+                        <a href="{% url 'posts:by_tag' tag.slug %}" class="badge bg-secondary text-decoration-none">
+                            #{{ tag.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                    <h1 class="post-title">{{ post.title }}</h1>
+                    <div class="d-flex align-items-center gap-3 ">
+                        <a href="{% url 'accounts:user_profile' post.author.nickname %}" class="text-decoration-none">
+                            {% if post.author.avatar %}
+                            <img src="{{ post.author.avatar.url }}" class="avatar-small rounded-circle" alt="">
+                            {% endif %}
+                            {{ post.author.nickname }}
+                        </a>
+                        <span><i class="bi bi-calendar"></i> {{ post.created_at|date:"d.m.Y" }}</span>
+                        <span><i class="bi bi-eye"></i> {{ post.views_count }}</span>
+                    </div>
+                </header>
+                
+                <!-- Изображение -->
+                {% if post.image %}
+                <div class="post-featured-image mb-4">
+                    <img src="{{ post.image.url }}" class="img-fluid rounded" alt="{{ post.title }}">
+                </div>
+                {% endif %}
+                
+                <!-- Контент -->
+                <div class="post-content">
+                    {{ post.content|safe }}
+                </div>
+                
+                <!-- Действия -->
+                <div class="post-actions mt-4 pt-4 border-top">
+                    <div class="row align-items-center">
+                        <div class="col-md-6">
+                            <!-- Рейтинг -->
+                            <div class="rating-widget d-flex align-items-center gap-3">
+                                <span class="rating-label">Оценить:</span>
+                                <div class="star-rating" data-post-slug="{{ post.slug }}">
+                                    {% for i in "12345" %}
+                                    <i class="bi bi-star{% if user_rating and forloop.counter <= user_rating %}-fill{% endif %} star-icon" 
+                                       data-value="{{ forloop.counter }}"></i>
+                                    {% endfor %}
+                                </div>
+                                <span class="rating-value">
+                                    <strong id="rating-display">{{ post.get_rating|floatformat:1 }}</strong>
+                                    <small class="">(<span id="rating-count">{{ post.get_rating_count }}</span>)</small>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                            {% if user.is_authenticated %}
+                            <button class="btn btn-outline-danger favorite-btn {% if is_favorite %}active{% endif %}" 
+                                    data-post-slug="{{ post.slug }}">
+                                <i class="bi bi-heart{% if is_favorite %}-fill{% endif %}"></i>
+                                <span id="favorites-count">{{ post.get_favorites_count }}</span>
+                            </button>
+                            {% endif %}
+                            
+                            {% if user == post.author or user.is_admin_role %}
+                            <a href="{% url 'posts:edit' post.slug %}" class="btn btn-outline-primary">
+                                <i class="bi bi-pencil"></i> Редактировать
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Комментарии -->
+                <section class="comments-section mt-5">
+                    <h4 class="mb-4">
+                        <i class="bi bi-chat-dots"></i> Комментарии ({{ post.comments.count }})
+                    </h4>
+                    
+                    {% if user.is_authenticated %}
+                    <form method="post" action="{% url 'posts:add_comment' post.slug %}" class="mb-4">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            {{ comment_form.content }}
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i> Отправить
+                        </button>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <a href="{% url 'accounts:login' %}">Войдите</a>, чтобы оставить комментарий
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Список комментариев -->
+                    <div class="comments-list">
+                        {% for comment in comments %}
+                        <div class="comment-item mb-3" id="comment-{{ comment.pk }}">
+                            <div class="card">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            {% if comment.author.avatar %}
+                                            <img src="{{ comment.author.avatar.url }}" class="avatar-tiny rounded-circle" alt="">
+                                            {% endif %}
+                                            <strong>{{ comment.author.nickname }}</strong>
+                                            <small class="">{{ comment.created_at|date:"d.m.Y H:i" }}</small>
+                                        </div>
+                                        {% if user.is_authenticated %}
+                                        <button class="btn btn-sm btn-link reply-btn" data-comment-id="{{ comment.pk }}">
+                                            Ответить
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                    <p class="mb-0">{{ comment.content }}</p>
+                                    
+                                    <!-- Ответы -->
+                                    {% if comment.replies.exists %}
+                                    <div class="replies mt-3 ms-4">
+                                        {% for reply in comment.replies.all %}
+                                        <div class="comment-reply mb-2">
+                                            <div class="d-flex align-items-center gap-2 mb-1">
+                                                {% if reply.author.avatar %}
+                                                <img src="{{ reply.author.avatar.url }}" class="avatar-tiny rounded-circle" alt="">
+                                                {% endif %}
+                                                <strong>{{ reply.author.nickname }}</strong>
+                                                <small class="">{{ reply.created_at|date:"d.m.Y H:i" }}</small>
+                                            </div>
+                                            <p class="mb-0 ">{{ reply.content }}</p>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                    
+                                    <!-- Форма ответа -->
+                                    {% if user.is_authenticated %}
+                                    <div class="reply-form mt-3 d-none" id="reply-form-{{ comment.pk }}">
+                                        <form method="post" action="{% url 'posts:add_comment' post.slug %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="parent_id" value="{{ comment.pk }}">
+                                            <div class="input-group">
+                                                <input type="text" name="content" class="form-control" placeholder="Ваш ответ...">
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="bi bi-send"></i>
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="text-center py-4 ">
+                            <i class="bi bi-chat display-4"></i>
+                            <p class="mt-2">Комментариев пока нет. Будьте первым!</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            </article>
+        </div>
+        
+        <!-- Сайдбар -->
+        <div class="col-lg-4">
+            <!-- Автор -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Об авторе</h5>
+                </div>
+                <div class="card-body text-center">
+                    {% if post.author.avatar %}
+                    <img src="{{ post.author.avatar.url }}" class="avatar-large rounded-circle mb-3" alt="">
+                    {% else %}
+                    <div class="avatar-large rounded-circle bg-primary mx-auto mb-3 d-flex align-items-center justify-content-center">
+                        <span class="display-4 text-white">{{ post.author.nickname|first|upper }}</span>
+                    </div>
+                    {% endif %}
+                    <h5>{{ post.author.nickname }}</h5>
+                    {% if post.author.bio %}
+                    <p class=" small">{{ post.author.bio|truncatechars:100 }}</p>
+                    {% endif %}
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'accounts:user_profile' post.author.nickname %}" class="btn btn-outline-primary btn-sm">
+                            Профиль
+                        </a>
+                        {% if user.is_authenticated and user != post.author %}
+                        <a href="{% url 'chat:start' post.author.pk %}" class="btn btn-primary btn-sm">
+                            Написать
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Похожие посты -->
+            {% if similar_posts %}
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Похожие посты</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for similar in similar_posts %}
+                    <a href="{{ similar.get_absolute_url }}" class="list-group-item list-group-item-action">
+                        <div class="d-flex justify-content-between">
+                            <span>{{ similar.title|truncatechars:40 }}</span>
+                            <small class="">
+                                <i class="bi bi-star-fill text-warning"></i> 
+                                {{ similar.get_rating|floatformat:1 }}
+                            </small>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Рейтинг
+document.querySelectorAll('.star-icon').forEach(star => {
+    star.addEventListener('click', function() {
+        const rating = this.dataset.value;
+        const slug = this.closest('.star-rating').dataset.postSlug;
+        
+        fetch(`/posts/${slug}/rate/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: `value=${rating}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                document.getElementById('rating-display').textContent = data.rating;
+                document.getElementById('rating-count').textContent = data.count;
+                
+                // Обновляем звезды
+                document.querySelectorAll('.star-icon').forEach((s, index) => {
+                    if (index < rating) {
+                        s.classList.remove('bi-star');
+                        s.classList.add('bi-star-fill');
+                    } else {
+                        s.classList.remove('bi-star-fill');
+                        s.classList.add('bi-star');
+                    }
+                });
+            }
+        });
+    });
+});
+
+// Избранное
+document.querySelector('.favorite-btn')?.addEventListener('click', function() {
+    const slug = this.dataset.postSlug;
+    
+    fetch(`/posts/${slug}/favorite/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            const icon = this.querySelector('i');
+            if (data.is_favorite) {
+                icon.classList.remove('bi-heart');
+                icon.classList.add('bi-heart-fill');
+                this.classList.add('active');
+            } else {
+                icon.classList.remove('bi-heart-fill');
+                icon.classList.add('bi-heart');
+                this.classList.remove('active');
+            }
+            document.getElementById('favorites-count').textContent = data.count;
+        }
+    });
+});
+
+// Ответ на комментарий
+document.querySelectorAll('.reply-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const commentId = this.dataset.commentId;
+        const form = document.getElementById(`reply-form-${commentId}`);
+        form.classList.toggle('d-none');
+    });
+});
+</script>
+{% endblock %}

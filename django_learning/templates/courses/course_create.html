@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+
+{% block title %}Создать курс - Django Learning{% endblock %}
+
+{% block extra_css %}
+<style>
+.lesson-card {
+    border-left: 4px solid var(--accent-color);
+}
+.lesson-card.deleting {
+    opacity: 0.5;
+    border-left-color: var(--danger-color);
+}
+.drag-handle {
+    cursor: grab;
+}
+.drag-handle:active {
+    cursor: grabbing;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'courses:list' %}">Курсы</a></li>
+            <li class="breadcrumb-item active ">Создание курса</li>
+        </ol>
+    </nav>
+    
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0 text-primary">
+                        <i class="bi bi-plus-circle text-primary text-primary"></i> Создать новый курс
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" id="courseForm">
+                        {% csrf_token %}
+                        
+                        <!-- Основная информация -->
+                        <div class="mb-5">
+                            <h5 class="border-bottom pb-2 mb-4 text-primary">
+                                <i class="bi bi-info-circle text-primary"></i> Основная информация
+                            </h5>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Название курса <span class="text-danger">*</span></label>
+                                <input type="text" name="title" class="form-control form-control-lg" 
+                                       placeholder="Например: Django для начинающих" required
+                                       value="{{ form.title.value|default:'' }}">
+                                {% if form.title.errors %}
+                                <div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Краткое описание <span class="text-danger">*</span></label>
+                                <textarea name="short_description" class="form-control" rows="3" 
+                                          placeholder="Опишите курс в 2-3 предложениях. Это описание будет видно в списке курсов."
+                                          required>{{ form.short_description.value|default:'' }}</textarea>
+                                <small class="text-primary ">Максимум 300 символов</small>
+                                {% if form.short_description.errors %}
+                                <div class="text-danger small mt-1">{{ form.short_description.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Уровень сложности <span class="text-danger">*</span></label>
+                                    <select name="difficulty" class="form-control" required>
+                                        <option value="beginner" {% if form.difficulty.value == 'beginner' %}selected{% endif %}>
+                                            🟢 Начинающий
+                                        </option>
+                                        <option value="intermediate" {% if form.difficulty.value == 'intermediate' %}selected{% endif %}>
+                                            🟡 Средний
+                                        </option>
+                                        <option value="advanced" {% if form.difficulty.value == 'advanced' %}selected{% endif %}>
+                                            🔴 Продвинутый
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Обложка курса</label>
+                                    <input type="file" name="image" class="form-control" accept="image/*">
+                                    <small class="text-muted">Рекомендуемый размер: 1200x600 px</small>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Полное описание <span class="text-danger">*</span></label>
+                                <textarea name="description" class="form-control" rows="8" 
+                                          placeholder="Подробно опишите, что студенты узнают из этого курса, какие навыки получат..."
+                                          required>{{ form.description.value|default:'' }}</textarea>
+                                {% if form.description.errors %}
+                                <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <!-- Уроки курса -->
+                        <div class="mb-5">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-4">
+                                <h5 class="mb-0 text-primary">
+                                    <i class="bi bi-list-ol text-primary"></i> Уроки курса
+                                </h5>
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="addLessonBtn">
+                                    <i class="bi bi-plus-lg"></i> Добавить урок
+                                </button>
+                            </div>
+                            
+                            <div id="lessonsContainer">
+                                {{ formset.management_form }}
+                                
+                                {% for lesson_form in formset %}
+                                <div class="card mb-3 lesson-card" data-lesson-index="{{ forloop.counter0 }}">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="drag-handle text-muted">
+                                                <i class="bi bi-grip-vertical"></i>
+                                            </span>
+                                            <span class="lesson-number badge bg-primary">{{ forloop.counter }}</span>
+                                            <input type="text" name="lessons-{{ forloop.counter0 }}-title" 
+                                                   class="form-control form-control-sm lesson-title-input" 
+                                                   placeholder="Название урока"
+                                                   value="{{ lesson_form.title.value|default:'' }}"
+                                                   style="max-width: 300px;">
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-danger remove-lesson-btn">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        {{ lesson_form.id }}
+                                        <input type="hidden" name="lessons-{{ forloop.counter0 }}-order" 
+                                               class="lesson-order" value="{{ forloop.counter }}">
+                                        {% if lesson_form.DELETE %}
+                                        <input type="hidden" name="lessons-{{ forloop.counter0 }}-DELETE" 
+                                               class="lesson-delete" value="">
+                                        {% endif %}
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Содержание урока</label>
+                                            <textarea name="lessons-{{ forloop.counter0 }}-content" 
+                                                      class="form-control" rows="6"
+                                                      placeholder="Напишите содержание урока. Поддерживается форматирование текста...">{{ lesson_form.content.value|default:'' }}</textarea>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="form-label">Ссылка на подсказки</label>
+                                                <input type="url" name="lessons-{{ forloop.counter0 }}-video_url" 
+                                                       class="form-control" 
+                                                       placeholder="https://..."
+                                                       value="{{ lesson_form.video_url.value|default:'' }}">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Порядок урока</label>
+                                                <input type="number" name="lessons-{{ forloop.counter0 }}-order" 
+                                                       class="form-control lesson-order-display" 
+                                                       value="{{ forloop.counter }}" min="1" readonly>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <!-- Первый урок по умолчанию -->
+                                <div class="card mb-3 lesson-card" data-lesson-index="0">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="drag-handle text-muted">
+                                                <i class="bi bi-grip-vertical"></i>
+                                            </span>
+                                            <span class="lesson-number badge bg-primary">1</span>
+                                            <input type="text" name="lessons-0-title" 
+                                                   class="form-control form-control-sm lesson-title-input" 
+                                                   placeholder="Название урока"
+                                                   style="max-width: 300px;">
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-danger remove-lesson-btn" disabled>
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                    <div class="card-body">
+                                        <input type="hidden" name="lessons-0-order" class="lesson-order" value="1">
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Содержание урока</label>
+                                            <textarea name="lessons-0-content" class="form-control" rows="6"
+                                                      placeholder="Напишите содержание урока..."></textarea>
+                                        </div>
+                                        
+                                        <div class="row">
+                                            <div class="col-md-8">
+                                                <label class="form-label">Ссылка на видео</label>
+                                                <input type="url" name="lessons-0-video_url" class="form-control" 
+                                                       placeholder="https://w...">
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label">Порядок</label>
+                                                <input type="number" class="form-control" value="1" readonly>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <div class="text-center py-3">
+                                <button type="button" class="btn btn-outline-primary" id="addLessonBtn2">
+                                    <i class="bi bi-plus-lg"></i> Добавить ещё урок
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Сообщение о завершении -->
+                        <div class="mb-5">
+                            <h5 class="border-bottom pb-2 mb-4 text-primary">
+                                <i class="bi bi-trophy"></i> Сообщение при завершении курса
+                            </h5>
+                            
+                            <div class="mb-3">
+                                <textarea name="completion_message" class="form-control" rows="4"
+                                          placeholder="Поздравительное сообщение, которое увидят студенты после прохождения всех уроков...">{{ form.completion_message.value|default:'Поздравляем! Вы успешно завершили курс. Желаем успехов в дальнейшем изучении Django!' }}</textarea>
+                                <small class="text-primary">
+                                    Это сообщение будет показано студентам после завершения последнего урока
+                                </small>
+                            </div>
+                        </div>
+                        
+                        <!-- Кнопки отправки -->
+                        <div class="d-flex justify-content-between align-items-center pt-4 border-top">
+                            <a href="{% url 'courses:list' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Отмена
+                            </a>
+                            <div class="d-flex gap-2">
+                                <button type="submit" name="save_draft" class="btn btn-outline-primary">
+                                    <i class="bi bi-save"></i> Сохранить как черновик
+                                </button>
+                                <button type="submit" name="publish" class="btn btn-primary">
+                                    <i class="bi bi-check-lg"></i> Опубликовать курс
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Шаблон урока для клонирования -->
+<template id="lessonTemplate">
+    <div class="card mb-3 lesson-card" data-lesson-index="__INDEX__">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <span class="drag-handle text-muted">
+                    <i class="bi bi-grip-vertical"></i>
+                </span>
+                <span class="lesson-number badge bg-primary">__NUMBER__</span>
+                <input type="text" name="lessons-__INDEX__-title" 
+                       class="form-control form-control-sm lesson-title-input" 
+                       placeholder="Название урока"
+                       style="max-width: 300px;">
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger remove-lesson-btn">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+        <div class="card-body">
+            <input type="hidden" name="lessons-__INDEX__-order" class="lesson-order" value="__NUMBER__">
+            
+            <div class="mb-3">
+                <label class="form-label">Содержание урока</label>
+                <textarea name="lessons-__INDEX__-content" class="form-control" rows="6"
+                          placeholder="Напишите содержание урока..."></textarea>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-8">
+                    <label class="form-label">Ссылка на видео</label>
+                    <input type="url" name="lessons-__INDEX__-video_url" class="form-control" 
+                           placeholder="https://www.youtube.com/watch?v=...">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Порядок</label>
+                    <input type="number" class="form-control lesson-order-display" value="__NUMBER__" readonly>
+                </div>
+            </div>
+        </div>
+    </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('lessonsContainer');
+    const template = document.getElementById('lessonTemplate');
+    const totalFormsInput = document.querySelector('[name="lessons-TOTAL_FORMS"]');
+    
+    // Добавление урока
+    function addLesson() {
+        const lessons = container.querySelectorAll('.lesson-card:not(.deleting)');
+        const newIndex = container.querySelectorAll('.lesson-card').length;
+        const newNumber = lessons.length + 1;
+        
+        let html = template.innerHTML;
+        html = html.replace(/__INDEX__/g, newIndex);
+        html = html.replace(/__NUMBER__/g, newNumber);
+        
+        const div = document.createElement('div');
+        div.innerHTML = html;
+        const newLesson = div.firstElementChild;
+        
+        container.appendChild(newLesson);
+        
+        if (totalFormsInput) {
+            totalFormsInput.value = parseInt(totalFormsInput.value) + 1;
+        }
+        
+        // Фокус на название нового урока
+        newLesson.querySelector('.lesson-title-input').focus();
+        
+        updateLessonNumbers();
+        updateRemoveButtons();
+    }
+    
+    // Удаление урока
+    function removeLesson(lessonCard) {
+        const deleteInput = lessonCard.querySelector('.lesson-delete');
+        if (deleteInput) {
+            deleteInput.value = 'on';
+            lessonCard.classList.add('deleting');
+            lessonCard.style.display = 'none';
+        } else {
+            lessonCard.remove();
+        }
+        
+        updateLessonNumbers();
+        updateRemoveButtons();
+    }
+    
+    // Обновление номеров уроков
+    function updateLessonNumbers() {
+        const lessons = container.querySelectorAll('.lesson-card:not(.deleting):not([style*="display: none"])');
+        lessons.forEach((lesson, index) => {
+            const number = index + 1;
+            lesson.querySelector('.lesson-number').textContent = number;
+            const orderInput = lesson.querySelector('.lesson-order');
+            if (orderInput) orderInput.value = number;
+            const orderDisplay = lesson.querySelector('.lesson-order-display');
+            if (orderDisplay) orderDisplay.value = number;
+        });
+    }
+    
+    // Обновление кнопок удаления
+    function updateRemoveButtons() {
+        const lessons = container.querySelectorAll('.lesson-card:not(.deleting):not([style*="display: none"])');
+        lessons.forEach((lesson, index) => {
+            const btn = lesson.querySelector('.remove-lesson-btn');
+            btn.disabled = lessons.length <= 1;
+        });
+    }
+    
+    // Обработчики событий
+    document.getElementById('addLessonBtn').addEventListener('click', addLesson);
+    document.getElementById('addLessonBtn2').addEventListener('click', addLesson);
+    
+    container.addEventListener('click', function(e) {
+        if (e.target.closest('.remove-lesson-btn')) {
+            const btn = e.target.closest('.remove-lesson-btn');
+            if (!btn.disabled) {
+                const lessonCard = btn.closest('.lesson-card');
+                if (confirm('Удалить этот урок?')) {
+                    removeLesson(lessonCard);
+                }
+            }
+        }
+    });
+    
+    // Инициализация
+    updateRemoveButtons();
+});
+</script>
+{% endblock %}

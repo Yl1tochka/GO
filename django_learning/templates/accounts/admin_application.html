@@ -1,0 +1,798 @@
+{% extends 'base.html' %}
+
+{% block title %}Заявка на администратора - Django Learning{% endblock %}
+
+{% block extra_css %}
+<style>
+.application-card {
+    border: none;
+    box-shadow: var(--shadow-lg);
+}
+
+.step-indicator {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2rem;
+}
+
+.step {
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
+}
+
+.step-number {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    background-color: var(--bg-tertiary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    margin-right: 0.5rem;
+}
+
+.step.active .step-number {
+    background-color: var(--bs-primary);
+    color: white;
+}
+
+.step.completed .step-number {
+    background-color: var(--bs-success);
+    color: white;
+}
+
+.step-line {
+    width: 50px;
+    height: 2px;
+    background-color: var(--bg-tertiary);
+    margin: 0 1rem;
+}
+
+.step.completed + .step-line,
+.step-line.completed {
+    background-color: var(--bs-success);
+}
+
+.requirement-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 8px;
+    background-color: var(--bg-tertiary);
+    margin-bottom: 0.5rem;
+}
+
+.requirement-icon {
+    font-size: 1.25rem;
+}
+
+.password-requirements {
+    font-size: 0.85rem;
+}
+
+.password-requirements li {
+    margin-bottom: 0.25rem;
+}
+
+.password-requirements li.valid {
+    color: var(--bs-success);
+}
+
+.password-requirements li.invalid {
+    color: var(--text-muted);
+}
+
+.char-counter {
+    font-size: 0.8rem;
+    text-align: right;
+}
+
+.char-counter.warning {
+    color: var(--bs-warning);
+}
+
+.char-counter.danger {
+    color: var(--bs-danger);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <!-- Заголовок -->
+            <div class="text-center mb-5">
+                <h1 class="display-5 mb-3">
+                    <i class="bi bi-shield-check text-primary"></i> Стать администратором
+                </h1>
+                <p class="lead text-muted">
+                    Присоединяйтесь к команде модераторов Django Learning Platform
+                </p>
+            </div>
+            
+            <div class="row g-4">
+                <!-- Левая колонка - Информация -->
+                <div class="col-lg-4">
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="bi bi-info-circle"></i> О роли администратора</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-3">
+                                Администраторы помогают поддерживать качество контента и помогают пользователям.
+                            </p>
+                            
+                            <h6 class="mb-2">Обязанности:</h6>
+                            <ul class="list-unstyled mb-4">
+                                <li class="requirement-item">
+                                    <i class="bi bi-check-circle text-success requirement-icon"></i>
+                                    <span>Модерация постов и курсов</span>
+                                </li>
+                                <li class="requirement-item">
+                                    <i class="bi bi-check-circle text-success requirement-icon"></i>
+                                    <span>Ответы на обращения в поддержку</span>
+                                </li>
+                                <li class="requirement-item">
+                                    <i class="bi bi-check-circle text-success requirement-icon"></i>
+                                    <span>Помощь новым пользователям</span>
+                                </li>
+                                <li class="requirement-item">
+                                    <i class="bi bi-check-circle text-success requirement-icon"></i>
+                                    <span>Контроль качества материалов</span>
+                                </li>
+                            </ul>
+                            
+                            <h6 class="mb-2">Требования:</h6>
+                            <ul class="list-unstyled">
+                                <li class="requirement-item">
+                                    <i class="bi bi-star text-warning requirement-icon"></i>
+                                    <span>Опыт работы с Django</span>
+                                </li>
+                                <li class="requirement-item">
+                                    <i class="bi bi-star text-warning requirement-icon"></i>
+                                    <span>Ответственность и пунктуальность</span>
+                                </li>
+                                <li class="requirement-item">
+                                    <i class="bi bi-star text-warning requirement-icon"></i>
+                                    <span>Несколько часов в неделю</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="card border-info">
+                        <div class="card-body">
+                            <h6><i class="bi bi-clock text-info"></i> Процесс рассмотрения</h6>
+                            <ol class="small text-muted mb-0 ps-3">
+                                <li class="mb-1">Вы отправляете заявку</li>
+                                <li class="mb-1">Суперпользователь рассматривает её</li>
+                                <li class="mb-1">Вы получаете уведомление</li>
+                                <li>При одобрении — доступ к админ-панели</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Правая колонка - Форма -->
+                <div class="col-lg-8">
+                    <div class="card application-card">
+                        <div class="card-header">
+                            <h4 class="mb-0">
+                                <i class="bi bi-pencil-square"></i> Форма заявки
+                            </h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <!-- Индикатор шагов -->
+                            <div class="step-indicator">
+                                <div class="step active" id="step1">
+                                    <span class="step-number">1</span>
+                                    <span>Данные</span>
+                                </div>
+                                <div class="step-line" id="line1"></div>
+                                <div class="step" id="step2">
+                                    <span class="step-number">2</span>
+                                    <span>Безопасность</span>
+                                </div>
+                                <div class="step-line" id="line2"></div>
+                                <div class="step" id="step3">
+                                    <span class="step-number">3</span>
+                                    <span>Мотивация</span>
+                                </div>
+                            </div>
+                            
+                            <form method="post" id="applicationForm" novalidate>
+                                {% csrf_token %}
+                                
+                                <!-- Шаг 1: Личные данные -->
+                                <div class="form-step" id="formStep1">
+                                    <h5 class="mb-4 pb-2 border-bottom">
+                                        <i class="bi bi-person"></i> Личные данные
+                                    </h5>
+                                    
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-4">
+                                            <label class="form-label">Фамилия <span class="text-danger">*</span></label>
+                                            <input type="text" name="last_name" class="form-control" 
+                                                   required maxlength="100"
+                                                   value="{{ form.last_name.value|default:'' }}"
+                                                   placeholder="Иванов">
+                                            {% if form.last_name.errors %}
+                                            <div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label">Имя <span class="text-danger">*</span></label>
+                                            <input type="text" name="first_name" class="form-control" 
+                                                   required maxlength="100"
+                                                   value="{{ form.first_name.value|default:'' }}"
+                                                   placeholder="Иван">
+                                            {% if form.first_name.errors %}
+                                            <div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label">Отчество</label>
+                                            <input type="text" name="patronymic" class="form-control" 
+                                                   maxlength="100"
+                                                   value="{{ form.patronymic.value|default:'' }}"
+                                                   placeholder="Иванович">
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Email <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                                <input type="email" name="email" class="form-control" 
+                                                       required id="emailInput"
+                                                       value="{{ form.email.value|default:'' }}"
+                                                       placeholder="your@email.com">
+                                            </div>
+                                            <div class="invalid-feedback" id="emailError"></div>
+                                            {% if form.email.errors %}
+                                            <div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Никнейм <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">@</span>
+                                                <input type="text" name="nickname" class="form-control" 
+                                                       required pattern="[a-zA-Z0-9_]+" maxlength="50"
+                                                       id="nicknameInput"
+                                                       value="{{ form.nickname.value|default:'' }}"
+                                                       placeholder="admin_nickname">
+                                            </div>
+                                            <small class="text-muted">Только латинские буквы, цифры и _</small>
+                                            {% if form.nickname.errors %}
+                                            <div class="text-danger small mt-1">{{ form.nickname.errors.0 }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="row g-3 mb-4">
+                                        <div class="col-md-4">
+                                            <label class="form-label">Возраст <span class="text-danger">*</span></label>
+                                            <input type="number" name="age" class="form-control" 
+                                                   required min="18" max="100"
+                                                   value="{{ form.age.value|default:'' }}"
+                                                   placeholder="25">
+                                            <small class="text-muted">Минимум 18 лет</small>
+                                            {% if form.age.errors %}
+                                            <div class="text-danger small mt-1">{{ form.age.errors.0 }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="d-flex justify-content-end">
+                                        <button type="button" class="btn btn-primary" onclick="nextStep(2)">
+                                            Далее <i class="bi bi-arrow-right"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Шаг 2: Пароль -->
+                                <div class="form-step d-none" id="formStep2">
+                                    <h5 class="mb-4 pb-2 border-bottom">
+                                        <i class="bi bi-shield-lock"></i> Безопасность
+                                    </h5>
+                                    
+                                    <div class="row g-3 mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Пароль <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <input type="password" name="password1" class="form-control" 
+                                                       required minlength="8" id="password1"
+                                                       placeholder="Минимум 8 символов">
+                                                <button class="btn btn-outline-secondary toggle-password" type="button">
+                                                    <i class="bi bi-eye"></i>
+                                                </button>
+                                            </div>
+                                            {% if form.password1.errors %}
+                                            <div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>
+                                            {% endif %}
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Подтверждение пароля <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <input type="password" name="password2" class="form-control" 
+                                                       required id="password2"
+                                                       placeholder="Повторите пароль">
+                                                <button class="btn btn-outline-secondary toggle-password" type="button">
+                                                    <i class="bi bi-eye"></i>
+                                                </button>
+                                            </div>
+                                            <div class="invalid-feedback" id="passwordMatchError">
+                                                Пароли не совпадают
+                                            </div>
+                                            {% if form.password2.errors %}
+                                            <div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Индикатор сложности пароля -->
+                                    <div class="mb-4">
+                                        <label class="form-label small text-muted">Сложность пароля:</label>
+                                        <div class="progress mb-2" style="height: 8px;">
+                                            <div class="progress-bar" id="passwordStrengthBar" 
+                                                 role="progressbar" style="width: 0%"></div>
+                                        </div>
+                                        <ul class="password-requirements list-unstyled mb-0">
+                                            <li id="req-length"><i class="bi bi-x-circle"></i> Минимум 8 символов</li>
+                                            <li id="req-lower"><i class="bi bi-x-circle"></i> Строчная буква (a-z)</li>
+                                            <li id="req-upper"><i class="bi bi-x-circle"></i> Заглавная буква (A-Z)</li>
+                                            <li id="req-number"><i class="bi bi-x-circle"></i> Цифра (0-9)</li>
+                                            <li id="req-special"><i class="bi bi-x-circle"></i> Спецсимвол (!@#$%...)</li>
+                                        </ul>
+                                    </div>
+                                    
+                                    <div class="d-flex justify-content-between">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="prevStep(1)">
+                                            <i class="bi bi-arrow-left"></i> Назад
+                                        </button>
+                                        <button type="button" class="btn btn-primary" onclick="nextStep(3)">
+                                            Далее <i class="bi bi-arrow-right"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <!-- Шаг 3: Мотивация -->
+                                <div class="form-step d-none" id="formStep3">
+                                    <h5 class="mb-4 pb-2 border-bottom">
+                                        <i class="bi bi-chat-quote"></i> Расскажите о себе
+                                    </h5>
+                                    
+                                    <div class="mb-4">
+                                        <label class="form-label">
+                                            Почему вы хотите стать администратором? <span class="text-danger">*</span>
+                                        </label>
+                                        <textarea name="motivation" class="form-control" rows="4" 
+                                                  required minlength="50" maxlength="1000"
+                                                  id="motivationText"
+                                                  placeholder="Расскажите, чем вы можете быть полезны сообществу, что вас привлекает в роли администратора...">{{ form.motivation.value|default:'' }}</textarea>
+                                        <div class="d-flex justify-content-between">
+                                            <small class="text-muted">Минимум 50 символов</small>
+                                            <small class="char-counter" id="motivationCounter">0/1000</small>
+                                        </div>
+                                        {% if form.motivation.errors %}
+                                        <div class="text-danger small mt-1">{{ form.motivation.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="mb-4">
+                                        <label class="form-label">
+                                            Ваш опыт работы с Django <span class="text-danger">*</span>
+                                        </label>
+                                        <textarea name="experience" class="form-control" rows="4" 
+                                                  required minlength="50" maxlength="1000"
+                                                  id="experienceText"
+                                                  placeholder="Опишите ваш опыт: проекты, достижения, сколько времени работаете с Django, какие технологии знаете...">{{ form.experience.value|default:'' }}</textarea>
+                                        <div class="d-flex justify-content-between">
+                                            <small class="text-muted">Минимум 50 символов</small>
+                                            <small class="char-counter" id="experienceCounter">0/1000</small>
+                                        </div>
+                                        {% if form.experience.errors %}
+                                        <div class="text-danger small mt-1">{{ form.experience.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <!-- Согласие -->
+                                    <div class="form-check mb-4">
+                                        <input class="form-check-input" type="checkbox" id="agreeTerms" required>
+                                        <label class="form-check-label" for="agreeTerms">
+                                            Я согласен с <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">правилами платформы</a> 
+                                            и обязуюсь добросовестно выполнять обязанности администратора
+                                        </label>
+                                    </div>
+                                    
+                                    {% if form.non_field_errors %}
+                                    <div class="alert alert-danger">
+                                        {% for error in form.non_field_errors %}
+                                        {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                    {% endif %}
+                                    
+                                    <div class="d-flex justify-content-between">
+                                        <button type="button" class="btn btn-outline-secondary" onclick="prevStep(2)">
+                                            <i class="bi bi-arrow-left"></i> Назад
+                                        </button>
+                                        <button type="submit" class="btn btn-success btn-lg" id="submitBtn" disabled>
+                                            <i class="bi bi-send"></i> Отправить заявку
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <p class="text-muted mb-2">
+                            Хотите просто пользоваться платформой?
+                        </p>
+                        <a href="{% url 'accounts:register' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-person-plus"></i> Обычная регистрация
+                        </a>
+                        <span class="mx-2 text-muted">или</span>
+                        <a href="{% url 'accounts:login' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-box-arrow-in-right"></i> Войти
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно с правилами -->
+<div class="modal fade" id="termsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Правила для администраторов</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6>1. Общие положения</h6>
+                <p>Администратор Django Learning Platform обязуется соблюдать этические нормы и действовать в интересах сообщества.</p>
+                
+                <h6>2. Обязанности</h6>
+                <ul>
+                    <li>Своевременно отвечать на обращения пользователей</li>
+                    <li>Модерировать контент согласно правилам платформы</li>
+                    <li>Не злоупотреблять полномочиями</li>
+                    <li>Сохранять конфиденциальность данных пользователей</li>
+                </ul>
+                
+                <h6>3. Запреты</h6>
+                <ul>
+                    <li>Удаление контента без объективных причин</li>
+                    <li>Предвзятое отношение к пользователям</li>
+                    <li>Использование административного доступа в личных целях</li>
+                    <li>Разглашение внутренней информации</li>
+                </ul>
+                
+                <h6>4. Отстранение</h6>
+                <p>При нарушении правил администратор может быть отстранён от должности решением суперпользователя.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Понятно</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentStep = 1;
+
+// Переход к следующему шагу
+function nextStep(step) {
+    // Валидация текущего шага
+    if (!validateStep(currentStep)) {
+        return;
+    }
+    
+    // Скрываем текущий шаг
+    document.getElementById(`formStep${currentStep}`).classList.add('d-none');
+    
+    // Показываем новый шаг
+    document.getElementById(`formStep${step}`).classList.remove('d-none');
+    
+    // Обновляем индикаторы
+    document.getElementById(`step${currentStep}`).classList.remove('active');
+    document.getElementById(`step${currentStep}`).classList.add('completed');
+    document.getElementById(`step${step}`).classList.add('active');
+    
+    if (currentStep < step) {
+        document.getElementById(`line${currentStep}`).classList.add('completed');
+    }
+    
+    currentStep = step;
+    
+    // Прокручиваем вверх
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Переход к предыдущему шагу
+function prevStep(step) {
+    document.getElementById(`formStep${currentStep}`).classList.add('d-none');
+    document.getElementById(`formStep${step}`).classList.remove('d-none');
+    
+    document.getElementById(`step${currentStep}`).classList.remove('active');
+    document.getElementById(`step${step}`).classList.remove('completed');
+    document.getElementById(`step${step}`).classList.add('active');
+    
+    if (step < currentStep) {
+        document.getElementById(`line${step}`).classList.remove('completed');
+    }
+    
+    currentStep = step;
+}
+
+// Валидация шага
+function validateStep(step) {
+    let isValid = true;
+    
+    if (step === 1) {
+        const lastName = document.querySelector('input[name="last_name"]');
+        const firstName = document.querySelector('input[name="first_name"]');
+        const email = document.querySelector('input[name="email"]');
+        const nickname = document.querySelector('input[name="nickname"]');
+        const age = document.querySelector('input[name="age"]');
+        
+        if (!lastName.value.trim()) {
+            showError(lastName, 'Введите фамилию');
+            isValid = false;
+        }
+        if (!firstName.value.trim()) {
+            showError(firstName, 'Введите имя');
+            isValid = false;
+        }
+        if (!email.value.trim() || !isValidEmail(email.value)) {
+            showError(email, 'Введите корректный email');
+            isValid = false;
+        }
+        if (!nickname.value.trim() || !/^[a-zA-Z0-9_]+$/.test(nickname.value)) {
+            showError(nickname, 'Никнейм может содержать только латинские буквы, цифры и _');
+            isValid = false;
+        }
+        if (!age.value || age.value < 18) {
+            showError(age, 'Возраст должен быть не менее 18 лет');
+            isValid = false;
+        }
+    }
+    
+    if (step === 2) {
+        const password1 = document.getElementById('password1');
+        const password2 = document.getElementById('password2');
+        
+        if (password1.value.length < 8) {
+            showError(password1, 'Пароль должен быть не менее 8 символов');
+            isValid = false;
+        }
+        if (password1.value !== password2.value) {
+            showError(password2, 'Пароли не совпадают');
+            isValid = false;
+        }
+    }
+    
+    return isValid;
+}
+
+// Показать ошибку
+function showError(input, message) {
+    input.classList.add('is-invalid');
+    
+    // Удаляем старое сообщение об ошибке
+    const oldError = input.parentNode.querySelector('.invalid-feedback');
+    if (oldError) oldError.remove();
+    
+    // Добавляем новое
+    const errorDiv = document.createElement('div');
+    errorDiv.className = 'invalid-feedback';
+    errorDiv.textContent = message;
+    input.parentNode.appendChild(errorDiv);
+    
+    // Убираем ошибку при вводе
+    input.addEventListener('input', function() {
+        this.classList.remove('is-invalid');
+    }, { once: true });
+}
+
+// Валидация email
+function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// Показать/скрыть пароль
+document.querySelectorAll('.toggle-password').forEach(button => {
+    button.addEventListener('click', function() {
+        const input = this.previousElementSibling;
+        const icon = this.querySelector('i');
+        
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+        }
+    });
+});
+
+// Проверка сложности пароля
+const password1 = document.getElementById('password1');
+const password2 = document.getElementById('password2');
+const strengthBar = document.getElementById('passwordStrengthBar');
+
+password1.addEventListener('input', function() {
+    const password = this.value;
+    let strength = 0;
+    
+    const requirements = {
+        length: password.length >= 8,
+        lower: /[a-z]/.test(password),
+        upper: /[A-Z]/.test(password),
+        number: /[0-9]/.test(password),
+        special: /[!@#$%^&*(),.?":{}|<>]/.test(password)
+    };
+    
+    // Обновляем индикаторы требований
+    Object.keys(requirements).forEach(req => {
+        const element = document.getElementById(`req-${req}`);
+        const icon = element.querySelector('i');
+        
+        if (requirements[req]) {
+            element.classList.add('valid');
+            element.classList.remove('invalid');
+            icon.className = 'bi bi-check-circle text-success';
+            strength++;
+        } else {
+            element.classList.remove('valid');
+            element.classList.add('invalid');
+            icon.className = 'bi bi-x-circle text-muted';
+        }
+    });
+    
+    // Обновляем полосу прогресса
+    const percent = (strength / 5) * 100;
+    strengthBar.style.width = percent + '%';
+    
+    if (strength <= 2) {
+        strengthBar.className = 'progress-bar bg-danger';
+    } else if (strength <= 3) {
+        strengthBar.className = 'progress-bar bg-warning';
+    } else if (strength <= 4) {
+        strengthBar.className = 'progress-bar bg-info';
+    } else {
+        strengthBar.className = 'progress-bar bg-success';
+    }
+});
+
+// Проверка совпадения паролей
+password2.addEventListener('input', function() {
+    if (this.value !== password1.value) {
+        this.classList.add('is-invalid');
+    } else {
+        this.classList.remove('is-invalid');
+    }
+});
+
+// Счётчики символов
+function setupCharCounter(textareaId, counterId, maxLength) {
+    const textarea = document.getElementById(textareaId);
+    const counter = document.getElementById(counterId);
+    
+    function updateCounter() {
+        const length = textarea.value.length;
+        counter.textContent = `${length}/${maxLength}`;
+        
+        if (length > maxLength * 0.9) {
+            counter.classList.add('danger');
+            counter.classList.remove('warning');
+        } else if (length > maxLength * 0.75) {
+            counter.classList.add('warning');
+            counter.classList.remove('danger');
+        } else {
+            counter.classList.remove('warning', 'danger');
+        }
+    }
+    
+    textarea.addEventListener('input', updateCounter);
+    updateCounter();
+}
+
+setupCharCounter('motivationText', 'motivationCounter', 1000);
+setupCharCounter('experienceText', 'experienceCounter', 1000);
+
+// Активация кнопки отправки
+const agreeTerms = document.getElementById('agreeTerms');
+const submitBtn = document.getElementById('submitBtn');
+
+agreeTerms.addEventListener('change', function() {
+    submitBtn.disabled = !this.checked;
+});
+
+// Валидация формы перед отправкой
+document.getElementById('applicationForm').addEventListener('submit', function(e) {
+    const motivation = document.getElementById('motivationText');
+    const experience = document.getElementById('experienceText');
+    
+    if (motivation.value.length < 50) {
+        e.preventDefault();
+        showError(motivation, 'Минимум 50 символов');
+        return;
+    }
+    
+    if (experience.value.length < 50) {
+        e.preventDefault();
+        showError(experience, 'Минимум 50 символов');
+        return;
+    }
+    
+    if (!agreeTerms.checked) {
+        e.preventDefault();
+        alert('Необходимо согласиться с правилами');
+        return;
+    }
+    
+    // Показываем индикатор загрузки
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Отправка...';
+});
+
+// Сохранение данных формы в localStorage
+function saveFormData() {
+    const formData = {
+        last_name: document.querySelector('input[name="last_name"]').value,
+        first_name: document.querySelector('input[name="first_name"]').value,
+        patronymic: document.querySelector('input[name="patronymic"]').value,
+        email: document.querySelector('input[name="email"]').value,
+        nickname: document.querySelector('input[name="nickname"]').value,
+        age: document.querySelector('input[name="age"]').value,
+        motivation: document.getElementById('motivationText').value,
+        experience: document.getElementById('experienceText').value,
+    };
+    localStorage.setItem('adminApplicationDraft', JSON.stringify(formData));
+}
+
+// Восстановление данных формы
+function restoreFormData() {
+    const saved = localStorage.getItem('adminApplicationDraft');
+    if (saved) {
+        const data = JSON.parse(saved);
+        Object.keys(data).forEach(key => {
+            const input = document.querySelector(`[name="${key}"]`) || document.getElementById(`${key}Text`);
+            if (input && data[key]) {
+                input.value = data[key];
+            }
+        });
+        
+        // Обновляем счётчики
+        setupCharCounter('motivationText', 'motivationCounter', 1000);
+        setupCharCounter('experienceText', 'experienceCounter', 1000);
+    }
+}
+
+// Автосохранение каждые 30 секунд
+setInterval(saveFormData, 30000);
+
+// Восстанавливаем при загрузке
+document.addEventListener('DOMContentLoaded', restoreFormData);
+
+// Очищаем при успешной отправке
+document.getElementById('applicationForm').addEventListener('submit', function() {
+    localStorage.removeItem('adminApplicationDraft');
+});
+</script>
+{% endblock %}

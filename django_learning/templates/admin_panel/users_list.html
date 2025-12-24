@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Пользователи - Админ-панель{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-people"></i> Пользователи</h2>
+        {% if request.user.role == 'superuser' %}
+        <a href="{% url 'admin_panel:user_create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Добавить пользователя
+        </a>
+        {% endif %}
+    </div>
+    
+    <!-- Фильтры -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-6">
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Поиск по email, никнейму..." value="{{ request.GET.search }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="role" class="form-control">
+                        <option value="">Все роли</option>
+                        <option value="superuser" {% if request.GET.role == 'superuser' %}selected{% endif %}>
+                            Суперпользователь
+                        </option>
+                        <option value="admin" {% if request.GET.role == 'admin' %}selected{% endif %}>
+                            Администратор
+                        </option>
+                        <option value="user" {% if request.GET.role == 'user' %}selected{% endif %}>
+                            Пользователь
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-search"></i> Поиск
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Таблица пользователей -->
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Пользователь</th>
+                        <th>Email</th>
+                        <th>Роль</th>
+                        <th>Статус</th>
+                        <th>Дата регистрации</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.pk }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if user.avatar %}
+                                <img src="{{ user.avatar.url }}" class="avatar-tiny rounded-circle" alt="">
+                                {% endif %}
+                                <div>
+                                    <strong>{{ user.nickname }}</strong>
+                                    <br>
+                                    <small class="">{{ user.get_full_name }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ user.email }}</td>
+                        <td>
+                            <span class="badge bg-{{ user.role }}">
+                                {{ user.get_role_display }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if user.is_approved %}
+                            <span class="badge bg-success">Активен</span>
+                            {% else %}
+                            <span class="badge bg-warning">Ожидает</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.created_at|date:"d.m.Y H:i" }}</td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                <a href="{% url 'admin_panel:user_edit' user.pk %}" 
+                                   class="btn btn-outline-primary" title="Редактировать">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="{% url 'accounts:user_profile' user.nickname %}" 
+                                   class="btn btn-outline-secondary" title="Профиль" target="_blank">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if request.user.role == 'superuser' and user != request.user %}
+                                <a href="{% url 'admin_panel:user_delete' user.pk %}" 
+                                   class="btn btn-outline-danger" title="Удалить">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4">
+                            Пользователи не найдены
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Пагинация -->
+        {% if users.has_other_pages %}
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination justify-content-center mb-0">
+                    {% if users.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ users.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">
+                            Страница {{ users.number }} из {{ users.paginator.num_pages }}
+                        </span>
+                    </li>
+                    
+                    {% if users.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ users.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

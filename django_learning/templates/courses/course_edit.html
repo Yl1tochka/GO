@@ -1,0 +1,399 @@
+{% extends 'base.html' %}
+
+{% block title %}Редактировать курс - {{ course.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.lesson-card {
+    border-left: 4px solid var(--accent-color);
+}
+.lesson-card.deleting {
+    opacity: 0.5;
+    border-left-color: var(--danger-color);
+}
+.lesson-card.completed-by-students {
+    border-left-color: var(--success-color);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'courses:list' %}">Курсы</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'courses:detail' course.slug %}">{{ course.title|truncatechars:30 }}</a></li>
+            <li class="breadcrumb-item active">Редактирование</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <!-- Основная форма -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h3 class="mb-0">
+                        <i class="bi bi-pencil text-primary"></i> Редактировать курс
+                    </h3>
+                    <div>
+                        {% if course.is_published %}
+                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Опубликован</span>
+                        {% else %}
+                        <span class="badge bg-secondary"><i class="bi bi-eye-slash"></i> Черновик</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" id="courseEditForm">
+                        {% csrf_token %}
+                        
+                        <!-- Основная информация -->
+                        <div class="mb-4">
+                            <h5 class="border-bottom pb-2 mb-3">
+                                <i class="bi bi-info-circle"></i> Основная информация
+                            </h5>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Название курса <span class="text-danger">*</span></label>
+                                <input type="text" name="title" class="form-control form-control-lg" 
+                                       value="{{ course.title }}" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Краткое описание <span class="text-danger">*</span></label>
+                                <textarea name="short_description" class="form-control" rows="3" 
+                                          required>{{ course.short_description }}</textarea>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Уровень сложности</label>
+                                    <select name="difficulty" class="form-control">
+                                        <option value="beginner" {% if course.difficulty == 'beginner' %}selected{% endif %}>
+                                            🟢 Начинающий
+                                        </option>
+                                        <option value="intermediate" {% if course.difficulty == 'intermediate' %}selected{% endif %}>
+                                            🟡 Средний
+                                        </option>
+                                        <option value="advanced" {% if course.difficulty == 'advanced' %}selected{% endif %}>
+                                            🔴 Продвинутый
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Обложка курса</label>
+                                    {% if course.image %}
+                                    <div class="mb-2">
+                                        <img src="{{ course.image.url }}" class="img-thumbnail" 
+                                             style="max-height: 100px;" alt="">
+                                        <label class="form-check mt-1">
+                                            <input type="checkbox" name="remove_image" class="form-check-input">
+                                            <span class="form-check-label small">Удалить изображение</span>
+                                        </label>
+                                    </div>
+                                    {% endif %}
+                                    <input type="file" name="image" class="form-control" accept="image/*">
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Полное описание <span class="text-danger">*</span></label>
+                                <textarea name="description" class="form-control" rows="8" 
+                                          required>{{ course.description }}</textarea>
+                            </div>
+                        </div>
+                        
+                        <!-- Уроки -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                                <h5 class="mb-0">
+                                    <i class="bi bi-list-ol"></i> Уроки курса
+                                    <span class="badge bg-secondary">{{ lessons.count }}</span>
+                                </h5>
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="addLessonBtn">
+                                    <i class="bi bi-plus-lg"></i> Добавить урок
+                                </button>
+                            </div>
+                            
+                            <div id="lessonsContainer">
+                                {{ formset.management_form }}
+                                
+                                {% for lesson in lessons %}
+                                <div class="card mb-3 lesson-card" data-lesson-id="{{ lesson.pk }}">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="badge bg-primary">{{ forloop.counter }}</span>
+                                            <input type="text" name="lesson_title_{{ lesson.pk }}" 
+                                                   class="form-control form-control-sm" 
+                                                   value="{{ lesson.title }}"
+                                                   style="max-width: 300px;">
+                                        </div>
+                                        <div class="d-flex align-items-center gap-2">
+                                            {% if lesson.completed_by.count > 0 %}
+                                            <span class="badge bg-success" title="Пройден студентами">
+                                                <i class="bi bi-people"></i> {{ lesson.completed_by.count }}
+                                            </span>
+                                            {% endif %}
+                                            <button type="button" class="btn btn-sm btn-outline-danger remove-lesson-btn"
+                                                    data-lesson-id="{{ lesson.pk }}">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <input type="hidden" name="lesson_id_{{ forloop.counter0 }}" value="{{ lesson.pk }}">
+                                        <input type="hidden" name="lesson_order_{{ lesson.pk }}" value="{{ lesson.order }}">
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Содержание урока</label>
+                                            <textarea name="lesson_content_{{ lesson.pk }}" 
+                                                      class="form-control" rows="6">{{ lesson.content }}</textarea>
+                                        </div>
+                                        
+                                        <div class="mb-3">
+                                            <label class="form-label">Ссылка на видео</label>
+                                            <input type="url" name="lesson_video_{{ lesson.pk }}" 
+                                                   class="form-control" value="{{ lesson.video_url }}">
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="alert alert-info" id="noLessonsAlert">
+                                    <i class="bi bi-info-circle"></i> 
+                                    В курсе пока нет уроков. Нажмите "Добавить урок" чтобы начать.
+                                </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <!-- Новые уроки -->
+                            <div id="newLessonsContainer"></div>
+                            
+                            <div class="text-center py-2">
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="addLessonBtn2">
+                                    <i class="bi bi-plus-lg"></i> Добавить урок
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Сообщение о завершении -->
+                        <div class="mb-4">
+                            <h5 class="border-bottom pb-2 mb-3">
+                                <i class="bi bi-trophy"></i> Сообщение при завершении
+                            </h5>
+                            <textarea name="completion_message" class="form-control" rows="4">{{ course.completion_message }}</textarea>
+                        </div>
+                        
+                        <!-- Кнопки -->
+                        <div class="d-flex justify-content-between align-items-center pt-4 border-top">
+                            <a href="{% url 'courses:detail' course.slug %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Отмена
+                            </a>
+                            <div class="d-flex gap-2">
+                                {% if course.is_published %}
+                                <button type="submit" name="unpublish" class="btn btn-outline-warning">
+                                    <i class="bi bi-eye-slash"></i> Снять с публикации
+                                </button>
+                                {% else %}
+                                <button type="submit" name="publish" class="btn btn-success">
+                                    <i class="bi bi-check-lg"></i> Опубликовать
+                                </button>
+                                {% endif %}
+                                <button type="submit" name="save" class="btn btn-primary">
+                                    <i class="bi bi-save"></i> Сохранить
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Боковая панель -->
+        <div class="col-lg-4">
+            <!-- Статистика -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Статистика</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center g-3">
+                        <div class="col-6">
+                            <h3 class="mb-0 text-primary">{{ course.get_lessons_count }}</h3>
+                            <small class="text-muted">Уроков</small>
+                        </div>
+                        <div class="col-6">
+                            <h3 class="mb-0 text-success">{{ course.enrollments.count }}</h3>
+                            <small class="text-muted">Студентов</small>
+                        </div>
+                        <div class="col-6">
+                            <h3 class="mb-0 text-warning">
+                                {% if avg_rating %}{{ avg_rating|floatformat:1 }}{% else %}—{% endif %}
+                            </h3>
+                            <small class="text-muted">Рейтинг</small>
+                        </div>
+                        <div class="col-6">
+                            <h3 class="mb-0 text-info">{{ completed_count }}</h3>
+                            <small class="text-muted">Завершили</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Информация -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Информация</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <strong>Создан:</strong><br>
+                        {{ course.created_at|date:"d.m.Y H:i" }}
+                    </p>
+                    <p class="mb-2">
+                        <strong>Обновлён:</strong><br>
+                        {{ course.updated_at|date:"d.m.Y H:i" }}
+                    </p>
+                    <p class="mb-0">
+                        <strong>Ссылка:</strong><br>
+                        <a href="{% url 'courses:detail' course.slug %}" target="_blank">
+                            {{ request.get_host }}{% url 'courses:detail' course.slug %}
+                        </a>
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Опасная зона -->
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Опасная зона</h5>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">
+                        Удаление курса приведёт к потере всех уроков и записей студентов.
+                    </p>
+                    <button type="button" class="btn btn-outline-danger w-100" 
+                            onclick="confirmDelete()">
+                        <i class="bi bi-trash"></i> Удалить курс
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно удаления курса -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Удаление курса</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите удалить курс "<strong>{{ course.title }}</strong>"?</p>
+                <div class="alert alert-danger">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <strong>Внимание!</strong> Это действие нельзя отменить. 
+                    Все уроки ({{ course.get_lessons_count }}) и записи студентов ({{ course.enrollments.count }}) будут удалены.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form method="post" action="{% url 'courses:delete' course.slug %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash"></i> Удалить навсегда
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Шаблон нового урока -->
+<template id="newLessonTemplate">
+    <div class="card mb-3 lesson-card new-lesson" data-new-index="__INDEX__">
+        <div class="card-header d-flex justify-content-between align-items-center bg-success bg-opacity-10">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success">Новый</span>
+                <input type="text" name="new_lesson_title___INDEX__" 
+                       class="form-control form-control-sm" 
+                       placeholder="Название нового урока"
+                       style="max-width: 300px;">
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger remove-new-lesson-btn">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <label class="form-label">Содержание урока</label>
+                <textarea name="new_lesson_content___INDEX__" class="form-control" rows="6"
+                          placeholder="Содержание нового урока..."></textarea>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Ссылка на видео</label>
+                <input type="url" name="new_lesson_video___INDEX__" class="form-control" 
+                       placeholder="https://www.youtube.com/watch?v=...">
+            </div>
+        </div>
+    </div>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let newLessonIndex = 0;
+
+function confirmDelete() {
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const newLessonsContainer = document.getElementById('newLessonsContainer');
+    const template = document.getElementById('newLessonTemplate');
+    
+    function addNewLesson() {
+        let html = template.innerHTML;
+        html = html.replace(/__INDEX__/g, newLessonIndex);
+        
+        const div = document.createElement('div');
+        div.innerHTML = html;
+        const newLesson = div.firstElementChild;
+        
+        newLessonsContainer.appendChild(newLesson);
+        newLessonIndex++;
+        
+        newLesson.querySelector('input[type="text"]').focus();
+    }
+    
+    document.getElementById('addLessonBtn').addEventListener('click', addNewLesson);
+    document.getElementById('addLessonBtn2').addEventListener('click', addNewLesson);
+    
+    // Удаление нового урока
+    newLessonsContainer.addEventListener('click', function(e) {
+        if (e.target.closest('.remove-new-lesson-btn')) {
+            e.target.closest('.new-lesson').remove();
+        }
+    });
+    
+    // Удаление существующего урока
+    document.querySelectorAll('.remove-lesson-btn[data-lesson-id]').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const lessonId = this.dataset.lessonId;
+            if (confirm('Удалить этот урок?')) {
+                // Создаем скрытое поле для удаления
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'delete_lesson_' + lessonId;
+                input.value = '1';
+                document.getElementById('courseEditForm').appendChild(input);
+                
+                this.closest('.lesson-card').style.display = 'none';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

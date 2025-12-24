@@ -1,0 +1,611 @@
+{% extends 'base.html' %}
+
+{% block title %}Настройки профиля - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}">Главная</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'accounts:profile' %}">Профиль</a></li>
+            <li class="breadcrumb-item active">Настройки</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <!-- Основные настройки -->
+        <div class="col-lg-8">
+            <!-- Личные данные -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person"></i> Личные данные</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" id="profileForm">
+                        {% csrf_token %}
+                        
+                        <!-- Аватар -->
+                        <div class="row mb-4">
+                            <div class="col-md-3 text-center">
+                                <div class="position-relative d-inline-block">
+                                    {% if user.avatar %}
+                                    <img src="{{ user.avatar.url }}" class="avatar-large rounded-circle mb-2" 
+                                         alt="Аватар" id="avatarPreview">
+                                    {% else %}
+                                    <div class="avatar-large rounded-circle bg-primary mx-auto mb-2 d-flex align-items-center justify-content-center"
+                                         id="avatarPlaceholder">
+                                        <span class="display-4 text-white">{{ user.nickname|first|upper }}</span>
+                                    </div>
+                                    <img src="" class="avatar-large rounded-circle mb-2 d-none" 
+                                         alt="Аватар" id="avatarPreview">
+                                    {% endif %}
+                                    
+                                    <label class="btn btn-sm btn-outline-primary d-block">
+                                        <i class="bi bi-camera"></i> Изменить
+                                        <input type="file" name="avatar" class="d-none" 
+                                               accept="image/*" id="avatarInput">
+                                    </label>
+                                </div>
+                                
+                                {% if user.avatar %}
+                                <div class="form-check mt-2">
+                                    <input type="checkbox" name="remove_avatar" class="form-check-input" id="removeAvatar">
+                                    <label class="form-check-label small text-danger" for="removeAvatar">
+                                        Удалить фото
+                                    </label>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-9">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label">Фамилия <span class="text-danger">*</span></label>
+                                        <input type="text" name="last_name" class="form-control" 
+                                               value="{{ user.last_name }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Имя <span class="text-danger">*</span></label>
+                                        <input type="text" name="first_name" class="form-control" 
+                                               value="{{ user.first_name }}" required>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Отчество</label>
+                                        <input type="text" name="patronymic" class="form-control" 
+                                               value="{{ user.patronymic }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Никнейм <span class="text-danger">*</span></label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">@</span>
+                                            <input type="text" name="nickname" class="form-control" 
+                                                   value="{{ user.nickname }}" required 
+                                                   pattern="[a-zA-Z0-9_]+" 
+                                                   title="Только латинские буквы, цифры и подчёркивание">
+                                        </div>
+                                        <small class="text-primary">Виден другим пользователям</small>
+                                        {% if form.nickname.errors %}
+                                        <div class="text-danger small">{{ form.nickname.errors.0 }}</div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Возраст</label>
+                                        <input type="number" name="age" class="form-control" 
+                                               value="{{ user.age }}" min="1" max="120">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- О себе -->
+                        <div class="mb-3">
+                            <label class="form-label">О себе</label>
+                            <textarea name="bio" class="form-control" rows="4" 
+                                      maxlength="500"
+                                      placeholder="Расскажите немного о себе, своих интересах и опыте...">{{ user.bio }}</textarea>
+                            <div class="d-flex justify-content-between">
+                                <small class="text-primary">Отображается на странице профиля</small>
+                                <small class="text-primary"><span id="bioCount">{{ user.bio|length }}</span>/500</small>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" name="update_profile" class="btn btn-primary">
+                                <i class="bi bi-check-lg"></i> Сохранить изменения
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Смена пароля -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-key"></i> Изменить пароль</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="passwordForm">
+                        {% csrf_token %}
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Текущий пароль</label>
+                                <div class="input-group">
+                                    <input type="password" name="current_password" class="form-control"
+                                           id="currentPassword" required>
+                                    <button class="btn btn-outline-secondary toggle-password" type="button">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Новый пароль</label>
+                                <div class="input-group">
+                                    <input type="password" name="new_password" class="form-control"
+                                           id="newPassword" required minlength="8">
+                                    <button class="btn btn-outline-secondary toggle-password" type="button">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Подтверждение</label>
+                                <div class="input-group">
+                                    <input type="password" name="confirm_password" class="form-control"
+                                           id="confirmPassword" required>
+                                    <button class="btn btn-outline-secondary toggle-password" type="button">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Индикатор сложности пароля -->
+                        <div class="mt-3" id="passwordStrength" style="display: none;">
+                            <small class="">Сложность пароля:</small>
+                            <div class="progress" style="height: 5px;">
+                                <div class="progress-bar" id="strengthBar" role="progressbar" style="width: 0%"></div>
+                            </div>
+                            <small id="strengthText" class=""></small>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <small class="text-primary">
+                                <i class="bi bi-info-circle"></i> Минимум 8 символов
+                            </small>
+                            <button type="submit" name="change_password" class="btn btn-warning">
+                                <i class="bi bi-key"></i> Изменить пароль
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Email уведомления -->
+            <div class="card mb-4">
+                <div class="card-header text-primary">
+                    <h5 class="mb-0"><i class="bi bi-envelope"></i> Уведомления</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+
+                        <div class="mb-3">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="notifyComments"
+                                       name="notify_comments" {% if user.notify_comments %}checked{% endif %}>
+                                <label class="form-check-label text-primary" for="notifyComments">
+                                    Комментарии к моим постам
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="notifyMessages"
+                                       name="notify_messages" {% if user.notify_messages %}checked{% endif %}>
+                                <label class="form-check-label text-primary" for="notifyMessages">
+                                    Новые сообщения в чате
+                                </label>
+                            </div>
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="notifyCourses"
+                                       name="notify_courses" {% if user.notify_courses %}checked{% endif %}>
+                                <label class="form-check-label text-primary " for="notifyCourses">
+                                    Обновления в курсах
+                                </label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="notifyNews"
+                                       name="notify_news" {% if user.notify_news %}checked{% endif %}>
+                                <label class="form-check-label text-primary" for="notifyNews">
+                                    Новости и акции платформы
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" name="update_notifications" class="btn btn-primary">
+                            <i class="bi bi-check-lg"></i> Сохранить настройки
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Боковая панель -->
+        <div class="col-lg-4">
+            <!-- Внешний вид -->
+            <div class="card mb-4">
+                <div class="card-header text-primary">
+                    <h5 class="mb-0"><i class="bi bi-palette"></i> Внешний вид</h5>
+                </div>
+                <div class="card-body">
+                    <label class="form-label">Тема оформления</label>
+                    <div class="d-flex gap-2 mb-3">
+                        <button type="button" class="btn flex-grow-1 theme-btn {% if user.theme == 'dark' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+                                data-theme="dark">
+                            <i class="bi bi-moon-fill"></i> Тёмная
+                        </button>
+                        <button type="button" class="btn flex-grow-1 theme-btn {% if user.theme == 'light' %}btn-primary{% else %}btn-outline-primary{% endif %}"
+                                data-theme="light">
+                            <i class="bi bi-sun-fill"></i> Светлая
+                        </button>
+                    </div>
+                    <small class="text-primary">
+                        Тема применяется мгновенно и сохраняется автоматически
+                    </small>
+                </div>
+            </div>
+
+            <!-- Информация об аккаунте -->
+            <div class="card mb-4">
+                <div class="card-header text-primary">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Аккаунт</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless mb-0">
+                        <tr>
+                            <td class="text-primary">Email:</td>
+                            <td>
+                                <strong>{{ user.email }}</strong>
+                                <br>
+                                <small class="text-primary">Изменение email недоступно</small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-primary">Роль:</td>
+                            <td>
+                                <span class="badge bg-{{ user.role }}">
+                                    {% if user.role == 'superuser' %}
+                                    <i class="bi bi-shield-fill"></i>
+                                    {% elif user.role == 'admin' %}
+                                    <i class="bi bi-shield"></i>
+                                    {% else %}
+                                    <i class="bi bi-person"></i>
+                                    {% endif %}
+                                    {{ user.get_role_display }}
+                                </span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="text-primary">Регистрация:</td>
+                            <td>{{ user.created_at|date:"d.m.Y" }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-primary">Обновлено:</td>
+                            <td>{{ user.updated_at|date:"d.m.Y H:i" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Статистика -->
+            <div class="card mb-4">
+                <div class="card-header text-primary">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart text-primary"></i> Моя статистика</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center g-3">
+                        <div class="col-6">
+                            <h4 class="mb-0 text-primary">{{ user.posts.count }}</h4>
+                            <small class="text-primary">Постов</small>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="mb-0 text-success">{{ user.courses.count }}</h4>
+                            <small class="text-primary">Курсов</small>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="mb-0 text-warning">{{ user.favorites.count }}</h4>
+                            <small class="text-primary">В избранном</small>
+                        </div>
+                        <div class="col-6">
+                            <h4 class="mb-0 text-info">{{ user.enrollments.count }}</h4>
+                            <small class="text-primary">Курсов изучаю</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Сессии и безопасность -->
+            <div class="card mb-4">
+                <div class="card-header text-primary">
+                    <h5 class="mb-0"><i class="bi bi-shield-check text-primary"></i> Безопасность</h5>
+                </div>
+                <div class="card-body">
+                    <p class="small  mb-3 text-primary">
+                        Текущая сессия активна. Последний вход:
+                        <br>
+                        <strong>{{ user.last_login|date:"d.m.Y H:i" }}</strong>
+                    </p>
+                    <button type="button" class="btn btn-outline-warning btn-sm w-100"
+                            data-bs-toggle="modal" data-bs-target="#logoutAllModal">
+                        <i class="bi bi-box-arrow-right"></i> Выйти со всех устройств
+                    </button>
+                </div>
+            </div>
+
+            <!-- Опасная зона -->
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Опасная зона</h5>
+                </div>
+                <div class="card-body">
+                    <p class="small  mb-3 text-primary">
+                        Удаление аккаунта приведёт к безвозвратной потере всех ваших данных,
+                        постов, курсов и прогресса обучения.
+                    </p>
+                    <button type="button" class="btn btn-outline-danger w-100"
+                            data-bs-toggle="modal" data-bs-target="#deleteAccountModal">
+                        <i class="bi bi-trash"></i> Удалить аккаунт
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно выхода со всех устройств -->
+<div class="modal fade" id="logoutAllModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Выйти со всех устройств</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены? Это действие завершит все активные сессии, включая текущую.
+                   Вам потребуется войти заново.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <form method="post">
+                    {% csrf_token %}
+                    <button type="submit" name="logout_all" class="btn btn-warning">
+                        <i class="bi bi-box-arrow-right"></i> Выйти везде
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно удаления аккаунта -->
+<div class="modal fade" id="deleteAccountModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-exclamation-triangle"></i> Удаление аккаунта
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" id="deleteAccountForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="alert alert-danger">
+                        <strong>Внимание!</strong> Это действие необратимо!
+                    </div>
+                    <p>Будут удалены:</p>
+                    <ul>
+                        <li>Все ваши посты ({{ user.posts.count }})</li>
+                        <li>Все ваши курсы ({{ user.courses.count }})</li>
+                        <li>История обучения и прогресс</li>
+                        <li>Сообщения и комментарии</li>
+                    </ul>
+
+                    <div class="mb-3">
+                        <label class="form-label">Введите пароль для подтверждения:</label>
+                        <input type="password" name="confirm_password" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Введите "<strong>УДАЛИТЬ</strong>" для подтверждения:</label>
+                        <input type="text" name="confirm_text" class="form-control"
+                               pattern="УДАЛИТЬ" required
+                               oninput="checkDeleteConfirmation(this)">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" name="delete_account" class="btn btn-danger"
+                            id="deleteAccountBtn" disabled>
+                        <i class="bi bi-trash"></i> Удалить навсегда
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Предпросмотр аватара
+document.getElementById('avatarInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const preview = document.getElementById('avatarPreview');
+            const placeholder = document.getElementById('avatarPlaceholder');
+
+            preview.src = e.target.result;
+            preview.classList.remove('d-none');
+
+            if (placeholder) {
+                placeholder.classList.add('d-none');
+            }
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// Подсчёт символов в bio
+const bioTextarea = document.querySelector('textarea[name="bio"]');
+const bioCount = document.getElementById('bioCount');
+
+bioTextarea.addEventListener('input', function() {
+    bioCount.textContent = this.value.length;
+    if (this.value.length > 450) {
+        bioCount.classList.add('text-warning');
+    } else {
+        bioCount.classList.remove('text-warning');
+    }
+});
+
+// Показать/скрыть пароль
+document.querySelectorAll('.toggle-password').forEach(button => {
+    button.addEventListener('click', function() {
+        const input = this.previousElementSibling;
+        const icon = this.querySelector('i');
+
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.classList.remove('bi-eye');
+            icon.classList.add('bi-eye-slash');
+        } else {
+            input.type = 'password';
+            icon.classList.remove('bi-eye-slash');
+            icon.classList.add('bi-eye');
+        }
+    });
+});
+
+// Проверка сложности пароля
+const newPasswordInput = document.getElementById('newPassword');
+const strengthContainer = document.getElementById('passwordStrength');
+const strengthBar = document.getElementById('strengthBar');
+const strengthText = document.getElementById('strengthText');
+
+newPasswordInput.addEventListener('input', function() {
+    const password = this.value;
+
+    if (password.length === 0) {
+        strengthContainer.style.display = 'none';
+        return;
+    }
+
+    strengthContainer.style.display = 'block';
+
+    let strength = 0;
+    const checks = {
+        length: password.length >= 8,
+        lower: /[a-z]/.test(password),
+        upper: /[A-Z]/.test(password),
+        number: /[0-9]/.test(password),
+        special: /[^a-zA-Z0-9]/.test(password)
+    };
+
+    strength = Object.values(checks).filter(Boolean).length;
+
+    const strengthLevels = [
+        { width: '20%', color: 'bg-danger', text: 'Очень слабый' },
+        { width: '40%', color: 'bg-warning', text: 'Слабый' },
+        { width: '60%', color: 'bg-info', text: 'Средний' },
+        { width: '80%', color: 'bg-primary', text: 'Хороший' },
+        { width: '100%', color: 'bg-success', text: 'Отличный' }
+    ];
+
+    const level = strengthLevels[Math.min(strength, 4)];
+    strengthBar.style.width = level.width;
+    strengthBar.className = 'progress-bar ' + level.color;
+    strengthText.textContent = level.text;
+});
+
+// Проверка совпадения паролей
+const confirmPasswordInput = document.getElementById('confirmPassword');
+
+confirmPasswordInput.addEventListener('input', function() {
+    if (this.value !== newPasswordInput.value) {
+        this.setCustomValidity('Пароли не совпадают');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+
+// Смена темы
+document.querySelectorAll('.theme-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const theme = this.dataset.theme;
+
+        // Обновляем UI
+        document.querySelectorAll('.theme-btn').forEach(b => {
+            b.classList.remove('btn-primary');
+            b.classList.add('btn-outline-primary');
+        });
+        this.classList.remove('btn-outline-primary');
+        this.classList.add('btn-primary');
+
+        // Применяем тему
+        document.documentElement.setAttribute('data-theme', theme);
+        document.body.classList.remove('dark-theme', 'light-theme');
+        document.body.classList.add(theme + '-theme');
+
+        // Сохраняем на сервер
+        fetch('{% url "accounts:change_theme" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: 'theme=' + theme
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                showToast('Тема изменена', 'success');
+            }
+        });
+    });
+});
+
+// Подтверждение удаления аккаунта
+function checkDeleteConfirmation(input) {
+    const deleteBtn = document.getElementById('deleteAccountBtn');
+    deleteBtn.disabled = input.value !== 'УДАЛИТЬ';
+}
+
+// Показать уведомление
+function showToast(message, type) {
+    // Простое уведомление, если нет библиотеки тостов
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type} position-fixed`;
+    toast.style.cssText = 'top: 80px; right: 20px; z-index: 9999; min-width: 200px;';
+    toast.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" onclick="this.parentElement.remove()"></button>
+    `;
+    document.body.appendChild(toast);
+
+    setTimeout(() => toast.remove(), 3000);
+}
+
+// Валидация формы профиля перед отправкой
+document.getElementById('profileForm').addEventListener('submit', function(e) {
+    const nickname = this.querySelector('input[name="nickname"]').value;
+
+    if (!/^[a-zA-Z0-9_]+$/.test(nickname)) {
+        e.preventDefault();
+        alert('Никнейм может содержать только латинские буквы, цифры и подчёркивание');
+        return false;
+    }
+});
+</script>
+{% endblock %}

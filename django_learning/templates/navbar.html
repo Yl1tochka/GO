@@ -1,0 +1,107 @@
+{% load static %}
+<nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+    <div class="container">
+        <a class="navbar-brand" href="{% url 'home' %}">
+            <i class="bi bi-code-square"></i> Django Learning
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'posts:list' %}">
+                        <i class="bi bi-file-text"></i> Посты
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'courses:list' %}">
+                        <i class="bi bi-book"></i> Курсы
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{% url 'support:create' %}">
+                        <i class="bi bi-headset"></i> Поддержка
+                    </a>
+                </li>
+            </ul>
+
+            <ul class="navbar-nav">
+                <!-- Переключатель темы -->
+                <li class="nav-item">
+                    <button class="btn btn-link nav-link theme-toggle" id="themeToggle">
+                        <i class="bi bi-moon-fill" id="themeIcon"></i>
+                    </button>
+                </li>
+
+                {% if user.is_authenticated %}
+                    <!-- Чаты -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'chat:list' %}">
+                            <i class="bi bi-chat-dots"></i>
+                        </a>
+                    </li>
+
+                    <!-- Избранное -->
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'posts:favorites' %}">
+                            <i class="bi bi-heart"></i>
+                        </a>
+                    </li>
+
+                    <!-- Dropdown пользователя -->
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                            {% if user.avatar %}
+                                <img src="{{ user.avatar.url }}" alt="" class="avatar-small rounded-circle">
+                            {% else %}
+                                <i class="bi bi-person-circle"></i>
+                            {% endif %}
+                            {{ user.nickname }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{% url 'accounts:profile' %}">
+                                    <i class="bi bi-person"></i> Мой профиль
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'analytics:dashboard' %}">
+                                    <i class="bi bi-bar-chart"></i> Аналитика
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'accounts:settings' %}">
+                                    <i class="bi bi-gear"></i> Настройки
+                                </a>
+                            </li>
+                            {% if user.is_admin_role %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'admin_panel:dashboard' %}">
+                                    <i class="bi bi-shield-lock"></i> Админ-панель
+                                </a>
+                            </li>
+                            {% endif %}
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item" href="{% url 'accounts:logout' %}">
+                                    <i class="bi bi-box-arrow-right"></i> Выйти
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'accounts:login' %}">Войти</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-primary ms-2" href="{% url 'accounts:register' %}">Регистрация</a>
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>

@@ -1,0 +1,107 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои чаты - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-chat-dots"></i> Мои чаты</h1>
+    </div>
+
+    {% if chats %}
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="list-group">
+                {% for item in chats %}
+                <a href="{% url 'chat:room' item.chat.pk %}"
+                   class="list-group-item list-group-item-action chat-item py-3">
+                    <div class="d-flex align-items-center">
+                        <!-- Аватар -->
+                        <div class="position-relative me-3">
+                            {% if item.other_user.avatar %}
+                            <img src="{{ item.other_user.avatar.url }}"
+                                 class="avatar-medium rounded-circle" alt="">
+                            {% else %}
+                            <div class="avatar-medium rounded-circle bg-primary d-flex align-items-center justify-content-center">
+                                <span class="text-white fw-bold">{{ item.other_user.nickname|first|upper }}</span>
+                            </div>
+                            {% endif %}
+
+                            {% if item.unread_count %}
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                {{ item.unread_count }}
+                                <span class="visually-hidden">непрочитанных</span>
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Информация -->
+                        <div class="flex-grow-1 overflow-hidden">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h5 class="mb-1">{{ item.other_user.nickname }}</h5>
+                                {% if item.last_message %}
+                                <small class="">
+                                    {{ item.last_message.created_at|timesince }} назад
+                                </small>
+                                {% endif %}
+                            </div>
+
+                            {% if item.last_message %}
+                            <p class="mb-0  text-truncate">
+                                {% if item.last_message.sender == request.user %}
+                                <span class="text-primary">Вы:</span>
+                                {% endif %}
+                                {{ item.last_message.content|truncatechars:50 }}
+                            </p>
+                            {% else %}
+                            <p class="mb-0  fst-italic">Нет сообщений</p>
+                            {% endif %}
+                        </div>
+
+                        <i class="bi bi-chevron-right  ms-2"></i>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body text-center">
+                    <i class="bi bi-info-circle display-4  mb-3 text-primary" ></i>
+                    <p class="text-primary">
+                        Чтобы начать новый чат, перейдите на страницу курса или профиль пользователя
+                        и нажмите "Написать".
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-chat display-1 "></i>
+        <h3 class="mt-3">У вас пока нет чатов</h3>
+        <p class=" mb-4">
+            Напишите автору курса или другому пользователю, чтобы начать общение
+        </p>
+        <a href="{% url 'courses:list' %}" class="btn btn-primary">
+            <i class="bi bi-book"></i> Найти курсы
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.chat-item {
+    transition: background-color 0.2s;
+}
+.chat-item:hover {
+    background-color: var(--bg-tertiary);
+}
+.avatar-medium {
+    width: 50px;
+    height: 50px;
+    object-fit: cover;
+}
+</style>
+{% endblock %}

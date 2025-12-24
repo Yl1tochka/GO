@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block title %}Админ-панель - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Сайдбар -->
+        <div class="col-lg-2">
+            <div class="card admin-sidebar">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">
+                        <i class="bi bi-shield-lock"></i> Админ-панель
+                    </h5>
+                    <nav class="nav flex-column">
+                        <a class="nav-link active" href="{% url 'admin_panel:dashboard' %}">
+                            <i class="bi bi-speedometer2"></i> Дашборд
+                        </a>
+                        <a class="nav-link" href="{% url 'admin_panel:users_list' %}">
+                            <i class="bi bi-people"></i> Пользователи
+                        </a>
+                        {% if request.user.role == 'superuser' %}
+                        <a class="nav-link" href="{% url 'admin_panel:applications' %}">
+                            <i class="bi bi-file-earmark-person"></i> Заявки
+                            {% if pending_applications %}
+                            <span class="badge bg-danger">{{ pending_applications }}</span>
+                            {% endif %}
+                        </a>
+                        {% endif %}
+                        <a class="nav-link" href="{% url 'admin_panel:posts_manage' %}">
+                            <i class="bi bi-file-text"></i> Посты
+                        </a>
+                        <a class="nav-link" href="{% url 'admin_panel:courses_manage' %}">
+                            <i class="bi bi-book"></i> Курсы
+                        </a>
+                        <a class="nav-link" href="{% url 'admin_panel:tickets_manage' %}">
+                            <i class="bi bi-headset"></i> Тикеты
+                        </a>
+                    </nav>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Основной контент -->
+        <div class="col-lg-10">
+            <h2 class="mb-4">Панель управления</h2>
+            
+            <!-- Статистика -->
+            <div class="row g-4 mb-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h3 class="mb-0">{{ stats.users_count }}</h3>
+                                    <p class="mb-0">Пользователей</p>
+                                </div>
+                                <i class="bi bi-people display-4 opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h3 class="mb-0">{{ stats.posts_count }}</h3>
+                                    <p class="mb-0">Постов</p>
+                                </div>
+                                <i class="bi bi-file-text display-4 opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-info text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h3 class="mb-0">{{ stats.courses_count }}</h3>
+                                    <p class="mb-0">Курсов</p>
+                                </div>
+                                <i class="bi bi-book display-4 opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-dark">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h3 class="mb-0">{{ stats.tickets_count }}</h3>
+                                    <p class="mb-0">Открытых тикетов</p>
+                                </div>
+                                <i class="bi bi-headset display-4 opacity-50"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row g-4">
+                <!-- Последние пользователи -->
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between">
+                            <h5 class="mb-0">Новые пользователи</h5>
+                            <a href="{% url 'admin_panel:users_list' %}" class="btn btn-sm btn-outline-primary">
+                                Все
+                            </a>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            {% for user in recent_users %}
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if user.avatar %}
+                                    <img src="{{ user.avatar.url }}" class="avatar-small rounded-circle" alt="">
+                                    {% endif %}
+                                    <div>
+                                        <strong>{{ user.nickname }}</strong>
+                                        <br>
+                                        <small class="">{{ user.email }}</small>
+                                    </div>
+                                </div>
+                                <span class="badge bg-{{ user.role }}">{{ user.get_role_display }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Последние посты -->
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between">
+                            <h5 class="mb-0">Новые посты</h5>
+                            <a href="{% url 'admin_panel:posts_manage' %}" class="btn btn-sm btn-outline-primary">
+                                Все
+                            </a>
+                        </div>
+                        <div class="list-group list-group-flush">
+                            {% for post in recent_posts %}
+                            <a href="{{ post.get_absolute_url }}" class="list-group-item list-group-item-action">
+                                <div class="d-flex justify-content-between">
+                                    <strong>{{ post.title|truncatechars:30 }}</strong>
+                                    <small class="">{{ post.created_at|date:"d.m" }}</small>
+                                </div>
+                                <small class="">{{ post.author.nickname }}</small>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Обращение #{{ ticket.pk }} - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Информация о тикете -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="bi bi-ticket"></i> #{{ ticket.pk }} - {{ ticket.subject }}
+                    </h4>
+                    <span class="badge bg-{{ ticket.status }}">
+                        {{ ticket.get_status_display }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <small class="">Email:</small>
+                            <p class="mb-0">{{ ticket.email }}</p>
+                        </div>
+                        <div class="col-md-3">
+                            <small class="">Приоритет:</small>
+                            <p class="mb-0">
+                                <span class="badge bg-{{ ticket.priority }}">
+                                    {{ ticket.get_priority_display }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-3">
+                            <small class="">Создано:</small>
+                            <p class="mb-0">{{ ticket.created_at|date:"d.m.Y H:i" }}</p>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h6>Описание:</h6>
+                    <p>{{ ticket.description }}</p>
+                    
+                    {% if ticket.assigned_to %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-person"></i> 
+                        Назначено: {{ ticket.assigned_to.nickname }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Ответы -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Переписка</h5>
+                </div>
+                <div class="card-body">
+                    {% for response in responses %}
+                    <div class="response-item mb-3 p-3 rounded 
+                                {% if response.is_staff_response %}bg-info bg-opacity-10{% else %}bg-light{% endif %}">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if response.author.avatar %}
+                                <img src="{{ response.author.avatar.url }}" 
+                                     class="avatar-small rounded-circle" alt="">
+                                {% endif %}
+                                <strong>{{ response.author.nickname }}</strong>
+                                {% if response.is_staff_response %}
+                                <span class="badge bg-primary">Поддержка</span>
+                                {% endif %}
+                            </div>
+                            <small class="">{{ response.created_at|date:"d.m.Y H:i" }}</small>
+                        </div>
+                        <p class="mb-0">{{ response.content }}</p>
+                    </div>
+                    {% empty %}
+                    <div class="text-center  py-3">
+                        Ответов пока нет
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Форма ответа -->
+            {% if ticket.status != 'closed' %}
+            <div class="card">
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label class="form-label">Ваш ответ</label>
+                            {{ form.content }}
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-send"></i> Отправить
+                            </button>
+                            <form method="post" action="{% url 'support:close' ticket.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-secondary">
+                                    <i class="bi bi-x-circle"></i> Закрыть тикет
+                                </button>
+                            </form>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-secondary text-center">
+                <i class="bi bi-lock"></i> Тикет закрыт
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ course.title }} - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Основная информация -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                {% if course.image %}
+                <img src="{{ course.image.url }}" class="card-img-top" alt="{{ course.title }}">
+                {% endif %}
+                
+                <div class="card-body">
+                    <div class="d-flex gap-2 mb-3">
+                        <span class="badge bg-{{ course.difficulty }}">
+                            {{ course.get_difficulty_display }}
+                        </span>
+                        <span class="badge bg-secondary">
+                            <i class="bi bi-journal-text"></i> {{ lessons.count }} уроков
+                        </span>
+                        <span class="badge bg-info">
+                            <i class="bi bi-people"></i> {{ students_count }} студентов
+                        </span>
+                    </div>
+                    
+                    <h1 class="card-title">{{ course.title }}</h1>
+                    
+                    <div class="d-flex align-items-center gap-3 mb-4 text-muted">
+                        <a href="{% url 'accounts:user_profile' course.author.nickname %}" class="text-decoration-none">
+                            {% if course.author.avatar %}
+                            <img src="{{ course.author.avatar.url }}" class="avatar-small rounded-circle" alt="">
+                            {% endif %}
+                            {{ course.author.nickname }}
+                        </a>
+                        <span>
+                            <i class="bi bi-star-fill text-warning"></i> {{ avg_rating }}
+                        </span>
+                        <span>{{ course.created_at|date:"d.m.Y" }}</span>
+                    </div>
+                    
+                    <div class="course-description">
+                        {{ course.description|safe }}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Программа курса -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="bi bi-list-ol"></i> Программа курса</h4>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for lesson in lessons %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="badge bg-primary me-2">{{ lesson.order }}</span>
+                            {{ lesson.title }}
+                        </div>
+                        {% if enrollment %}
+                            {% if lesson in enrollment.completed_lessons.all %}
+                            <span class="badge bg-success">
+                                <i class="bi bi-check-lg"></i> Пройден
+                            </span>
+                            {% elif enrollment.current_lesson == lesson %}
+                            <a href="{% url 'courses:lesson' course.slug lesson.order %}" class="btn btn-sm btn-primary">
+                                Продолжить
+                            </a>
+                            {% else %}
+                            <span class="badge bg-secondary">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-secondary">
+                                <i class="bi bi-lock"></i>
+                            </span>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <div class="list-group-item text-center text-muted">
+                        Уроки еще не добавлены
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Отзывы -->
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="bi bi-chat-quote"></i> Отзывы</h4>
+                </div>
+                <div class="card-body">
+                    {% for review in reviews %}
+                    <div class="review-item mb-3 pb-3 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if review.user.avatar %}
+                                <img src="{{ review.user.avatar.url }}" class="avatar-small rounded-circle" alt="">
+                                {% endif %}
+                                <strong>{{ review.user.nickname }}</strong>
+                            </div>
+                            <div class="text-warning">
+                                {% for i in "12345" %}
+                                <i class="bi bi-star{% if forloop.counter <= review.value %}-fill{% endif %}"></i>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% if review.review %}
+                        <p class="mb-0">{{ review.review }}</p>
+                        {% endif %}
+                        <small class="text-muted">{{ review.created_at|date:"d.m.Y" }}</small>
+                    </div>
+                    {% empty %}
+                    <div class="text-center text-muted py-3">
+                        Отзывов пока нет
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Сайдбар -->
+        <div class="col-lg-4">
+            <div class="card sticky-top" style="top: 80px;">
+                <div class="card-body">
+                    {% if enrollment %}
+                        <!-- Прогресс -->
+                        <h5>Ваш прогресс</h5>
+                        <div class="progress mb-3" style="height: 20px;">
+                            <div class="progress-bar" role="progressbar" 
+                                 style="width: {{ user_progress }}%;" 
+                                 aria-valuenow="{{ user_progress }}" aria-valuemin="0" aria-valuemax="100">
+                                {{ user_progress }}%
+                            </div>
+                        </div>
+                        
+                        {% if enrollment.is_completed %}
+                        <div class="alert alert-success">
+                            <i class="bi bi-trophy"></i> Курс завершен!
+                        </div>
+                        <a href="{% url 'courses:complete' course.slug %}" class="btn btn-success w-100">
+                            <i class="bi bi-award"></i> Получить сертификат
+                        </a>
+                        {% elif enrollment.current_lesson %}
+                        <a href="{% url 'courses:lesson' course.slug enrollment.current_lesson.order %}" 
+                           class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-play-circle"></i> Продолжить обучение
+                        </a>
+                        {% else %}
+                        <a href="{% url 'courses:lesson' course.slug 1 %}" class="btn btn-primary btn-lg w-100">
+                            <i class="bi bi-play-circle"></i> Начать обучение
+                        </a>
+                        {% endif %}
+                    {% else %}
+                        <h4 class="text-center mb-4">Бесплатно</h4>
+                        {% if user.is_authenticated %}
+                        <form method="post" action="{% url 'courses:enroll' course.slug %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-primary btn-lg w-100">
+                                <i class="bi bi-plus-circle"></i> Записаться на курс
+                            </button>
+                        </form>
+                        {% else %}
+                        <a href="{% url 'accounts:login' %}" class="btn btn-primary btn-lg w-100">
+                            Войти, чтобы записаться
+                        </a>
+                        {% endif %}
+                    {% endif %}
+                    
+                    <hr>
+                    
+                    <!-- Информация -->
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="bi bi-journal-text text-primary"></i>
+                            {{ lessons.count }} уроков
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-people text-primary"></i>
+                            {{ students_count }} студентов
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            Рейтинг: {{ avg_rating }}
+                        </li>
+                        <li>
+                            <i class="bi bi-calendar text-primary"></i>
+                            Обновлено: {{ course.updated_at|date:"d.m.Y" }}
+                        </li>
+                    </ul>
+                    
+                    {% if user.is_authenticated and user != course.author %}
+                    <hr>
+                    <a href="{% url 'chat:start' course.author.pk %}" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-chat-dots"></i> Написать автору
+                    </a>
+                    {% endif %}
+                    
+                    {% if user == course.author or user.is_admin_role %}
+                    <hr>
+                    <a href="{% url 'courses:edit' course.slug %}" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-pencil"></i> Редактировать
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

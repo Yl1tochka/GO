@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Одобрение заявки - Админ-панель{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="bi bi-check-circle"></i> Одобрение заявки</h4>
+                </div>
+                <div class="card-body">
+                    <div class="mb-4">
+                        <h5>Данные заявителя:</h5>
+                        <ul class="list-unstyled">
+                            <li><strong>ФИО:</strong> {{ application.last_name }} {{ application.first_name }} {{ application.patronymic }}</li>
+                            <li><strong>Никнейм:</strong> {{ application.nickname }}</li>
+                            <li><strong>Email:</strong> {{ application.email }}</li>
+                            <li><strong>Возраст:</strong> {{ application.age }}</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        После одобрения будет создан аккаунт администратора с указанными данными.
+                    </div>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Комментарий (необязательно)</label>
+                            <textarea name="comment" class="form-control" rows="3" 
+                                      placeholder="Приветственное сообщение или комментарий..."></textarea>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'admin_panel:applications' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Назад
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-lg"></i> Одобрить и создать аккаунт
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+
+{% block title %}Техподдержка - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0 form-label"><i class="bi bi-headset form-label"></i> Обращение в поддержку</h3>
+                </div>
+                <div class="card-body">
+                    <p class="form-label mb-4">
+                        Опишите вашу проблему и мы постараемся помочь как можно скорее.
+                    </p>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Email для связи *</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                            <div class="text-danger small">{{ form.email.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Тема *</label>
+                            {{ form.subject }}
+                            {% if form.subject.errors %}
+                            <div class="text-danger small">{{ form.subject.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Приоритет</label>
+                            {{ form.priority }}
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Описание проблемы *</label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                            <div class="text-danger small">{{ form.description.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i> Отправить
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            {% if user.is_authenticated %}
+            <div class="mt-4">
+                <a href="{% url 'support:list' %}" class="">
+                    <i class="bi bi-list"></i> Мои обращения
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

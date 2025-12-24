@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+
+{% block title %}Избранное - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>
+            <i class="bi bi-heart-fill text-danger"></i> Избранное
+            <span class="badge bg-secondary">{{ favorites.count }}</span>
+        </h1>
+        <a href="{% url 'posts:list' %}" class="btn btn-outline-primary">
+            <i class="bi bi-search"></i> Найти ещё посты
+        </a>
+    </div>
+    
+    {% if favorites %}
+    <!-- Сортировка -->
+    <div class="mb-4">
+        <div class="btn-group btn-group-sm">
+            <a href="?sort=recent" class="btn btn-{% if request.GET.sort == 'recent' or not request.GET.sort %}primary{% else %}outline-primary{% endif %}">
+                <i class="bi bi-clock"></i> Недавно добавленные
+            </a>
+            <a href="?sort=rating" class="btn btn-{% if request.GET.sort == 'rating' %}primary{% else %}outline-primary{% endif %}">
+                <i class="bi bi-star"></i> По рейтингу
+            </a>
+            <a href="?sort=views" class="btn btn-{% if request.GET.sort == 'views' %}primary{% else %}outline-primary{% endif %}">
+                <i class="bi bi-eye"></i> По просмотрам
+            </a>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        {% for fav in favorites %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 post-card position-relative">
+                <!-- Кнопка удаления из избранного -->
+                <button class="btn btn-danger btn-sm position-absolute top-0 end-0 m-2 remove-favorite-btn"
+                        data-post-slug="{{ fav.post.slug }}"
+                        style="z-index: 10; opacity: 0.9;">
+                    <i class="bi bi-heart-fill"></i>
+                </button>
+                
+                {% if fav.post.image %}
+                <a href="{% url 'posts:detail' fav.post.slug %}">
+                    <img src="{{ fav.post.image.url }}" class="card-img-top post-image" alt="{{ fav.post.title }}">
+                </a>
+                {% else %}
+                <a href="{% url 'posts:detail' fav.post.slug %}" class="card-img-top post-image-placeholder d-flex align-items-center justify-content-center text-decoration-none">
+                    <i class="bi bi-code-square display-1 text-muted"></i>
+                </a>
+                {% endif %}
+                
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <span class="badge bg-{{ fav.post.difficulty }}">
+                            {{ fav.post.get_difficulty_display }}
+                        </span>
+                        <small class="text-muted">
+                            <i class="bi bi-heart"></i> {{ fav.created_at|date:"d.m.Y" }}
+                        </small>
+                    </div>
+                    
+                    <h5 class="card-title">
+                        <a href="{% url 'posts:detail' fav.post.slug %}" class="text-decoration-none">
+                            {{ fav.post.title }}
+                        </a>
+                    </h5>
+                    
+                    <p class="card-text text-muted">{{ fav.post.excerpt|truncatechars:100 }}</p>
+                    
+                    <!-- Теги -->
+                    {% if fav.post.tags.exists %}
+                    <div class="mb-2">
+                        {% for tag in fav.post.tags.all|slice:":3" %}
+                        <a href="{% url 'posts:by_tag' tag.slug %}" class="badge bg-outline-secondary text-decoration-none me-1">
+                            #{{ tag.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="card-footer bg-transparent">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{% url 'accounts:user_profile' fav.post.author.nickname %}" 
+                           class="text-decoration-none d-flex align-items-center gap-1">
+                            {% if fav.post.author.avatar %}
+                            <img src="{{ fav.post.author.avatar.url }}" class="avatar-tiny rounded-circle" alt="">
+                            {% endif %}
+                            <small>{{ fav.post.author.nickname }}</small>
+                        </a>
+                        <div>
+                            <small class="text-muted me-2">
+                                <i class="bi bi-eye"></i> {{ fav.post.views_count }}
+                            </small>
+                            <small class="text-warning">
+                                <i class="bi bi-star-fill"></i> {{ fav.post.get_rating|floatformat:1 }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Пагинация -->
+    {% if favorites.has_other_pages %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if favorites.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ favorites.previous_page_number }}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            </li>
+            {% endif %}
+            
+            {% for num in favorites.paginator.page_range %}
+                {% if favorites.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > favorites.number|add:'-3' and num < favorites.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">{{ num }}</a>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if favorites.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ favorites.next_page_number }}{% if request.GET.sort %}&sort={{ request.GET.sort }}{% endif %}">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div class="text-center py-5">
+        <div class="mb-4 text-primary">
+            <i class="bi bi-heart display-1  text-primary"></i>
+        </div>
+        <h3>В избранном пока пусто</h3>
+        <p class=" mb-4 text-primary">
+            Добавляйте понравившиеся посты в избранное, нажимая на 
+            <i class="bi bi-heart text-danger"></i> на странице поста
+        </p>
+        <a href="{% url 'posts:list' %}" class="btn btn-primary btn-lg">
+            <i class="bi bi-search"></i> Найти интересные посты
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Модальное окно подтверждения -->
+<div class="modal fade" id="removeModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-body text-center py-4">
+                <i class="bi bi-heart-fill text-danger display-4 mb-3"></i>
+                <p>Удалить из избранного?</p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-danger" id="confirmRemove">Удалить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentSlug = null;
+const removeModal = new bootstrap.Modal(document.getElementById('removeModal'));
+
+document.querySelectorAll('.remove-favorite-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        currentSlug = this.dataset.postSlug;
+        removeModal.show();
+    });
+});
+
+document.getElementById('confirmRemove').addEventListener('click', function() {
+    if (!currentSlug) return;
+    
+    fetch(`/posts/${currentSlug}/favorite/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            // Удаляем карточку с анимацией
+            const card = document.querySelector(`[data-post-slug="${currentSlug}"]`).closest('.col-md-6');
+            card.style.transition = 'opacity 0.3s, transform 0.3s';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.8)';
+            setTimeout(() => {
+                card.remove();
+                // Проверяем, остались ли посты
+                if (document.querySelectorAll('.post-card').length === 0) {
+                    location.reload();
+                }
+            }, 300);
+        }
+        removeModal.hide();
+    });
+});
+</script>
+{% endblock %}

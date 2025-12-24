@@ -1,0 +1,43 @@
+<footer class="footer mt-auto py-4">
+    <div class="container">
+        <div class="row">
+            <div class="col-md-4 mb-3">
+                <h5><i class="bi bi-code-square"></i> Django Learning</h5>
+                <p class="">
+                    Платформа для изучения Django и обмена опытом разработки.
+                </p>
+            </div>
+            <div class="col-md-2 mb-3">
+                <h6>Навигация</h6>
+                <ul class="list-unstyled">
+                    <li><a href="{% url 'home' %}">Главная</a></li>
+                    <li><a href="{% url 'posts:list' %}">Посты</a></li>
+                    <li><a href="{% url 'courses:list' %}">Курсы</a></li>
+                </ul>
+            </div>
+            <div class="col-md-2 mb-3">
+                <h6>Помощь</h6>
+                <ul class="list-unstyled">
+                    <li><a href="{% url 'support:create' %}">Поддержка</a></li>
+                    <li><a href="{% url 'accounts:apply_admin' %}">Стать админом</a></li>
+                </ul>
+            </div>
+            <div class="col-md-4 mb-3">
+                <h6>Рекомендации</h6>
+                {% if recommendations %}
+                    <ul class="list-unstyled">
+                    {% for post in recommendations|slice:":3" %}
+                        <li><a href="{{ post.get_absolute_url }}">{{ post.title|truncatechars:30 }}</a></li>
+                    {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="small">Войдите, чтобы получить персональные рекомендации</p>
+                {% endif %}
+            </div>
+        </div>
+        <hr>
+        <div class="text-center ">
+            <small>&copy; 2025-2026 Django Learning Platform. Все права защищены.</small>
+        </div>
+    </div>
+</footer>

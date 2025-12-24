@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+
+{% block title %}Мои обращения - Django Learning{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1><i class="bi bi-ticket-detailed"></i> Мои обращения</h1>
+            <p class="text-muted mb-0">История ваших обращений в службу поддержки</p>
+        </div>
+        <a href="{% url 'support:create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Новое обращение
+        </a>
+    </div>
+    
+    <!-- Статистика -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+            <div class="card text-center h-100">
+                <div class="card-body py-3">
+                    <h3 class="mb-0 text-primary">{{ stats.total|default:0 }}</h3>
+                    <small class="text-muted">Всего</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card text-center h-100">
+                <div class="card-body py-3">
+                    <h3 class="mb-0 text-warning">{{ stats.open|default:0 }}</h3>
+                    <small class="text-muted">Открытые</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card text-center h-100">
+                <div class="card-body py-3">
+                    <h3 class="mb-0 text-info">{{ stats.in_progress|default:0 }}</h3>
+                    <small class="text-muted">В работе</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="card text-center h-100">
+                <div class="card-body py-3">
+                    <h3 class="mb-0 text-success">{{ stats.resolved|default:0 }}</h3>
+                    <small class="text-muted">Решённые</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Фильтры -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted">Поиск</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" name="search" class="form-control" 
+                               placeholder="Поиск по теме..." value="{{ request.GET.search }}">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Статус</label>
+                    <select name="status" class="form-control">
+                        <option value="">Все статусы</option>
+                        <option value="open" {% if request.GET.status == 'open' %}selected{% endif %}>
+                            🟡 Открытые
+                        </option>
+                        <option value="in_progress" {% if request.GET.status == 'in_progress' %}selected{% endif %}>
+                            🔵 В работе
+                        </option>
+                        <option value="resolved" {% if request.GET.status == 'resolved' %}selected{% endif %}>
+                            🟢 Решённые
+                        </option>
+                        <option value="closed" {% if request.GET.status == 'closed' %}selected{% endif %}>
+                            ⚫ Закрытые
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small text-muted">Приоритет</label>
+                    <select name="priority" class="form-control">
+                        <option value="">Все приоритеты</option>
+                        <option value="low" {% if request.GET.priority == 'low' %}selected{% endif %}>
+                            Низкий
+                        </option>
+                        <option value="medium" {% if request.GET.priority == 'medium' %}selected{% endif %}>
+                            Средний
+                        </option>
+                        <option value="high" {% if request.GET.priority == 'high' %}selected{% endif %}>
+                            Высокий
+                        </option>
+                        <option value="critical" {% if request.GET.priority == 'critical' %}selected{% endif %}>
+                            Критический
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1">
+                            <i class="bi bi-funnel"></i>
+                        </button>
+                        {% if request.GET.search or request.GET.status or request.GET.priority %}
+                        <a href="{% url 'support:list' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Список тикетов -->
+    {% if tickets %}
+    <div class="card">
+        <div class="list-group list-group-flush">
+            {% for ticket in tickets %}
+            <a href="{% url 'support:detail' ticket.pk %}" 
+               class="list-group-item list-group-item-action ticket-item">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="text-muted">#{{ ticket.pk }}</span>
+                            <h5 class="mb-0">{{ ticket.subject }}</h5>
+                            {% if ticket.responses.exists %}
+                            <span class="badge bg-secondary" title="Ответов">
+                                <i class="bi bi-chat-dots"></i> {{ ticket.responses.count }}
+                            </span>
+                            {% endif %}
+                        </div>
+                        <p class="mb-2 text-muted">{{ ticket.description|truncatechars:150 }}</p>
+                        <div class="d-flex gap-3 small">
+                            <span class="text-muted">
+                                <i class="bi bi-calendar"></i> {{ ticket.created_at|date:"d.m.Y H:i" }}
+                            </span>
+                            {% if ticket.assigned_to %}
+                            <span class="text-muted">
+                                <i class="bi bi-person"></i> {{ ticket.assigned_to.nickname }}
+                            </span>
+                            {% endif %}
+                            {% if ticket.resolved_at %}
+                            <span class="text-success">
+                                <i class="bi bi-check-circle"></i> Решено {{ ticket.resolved_at|date:"d.m.Y" }}
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="text-end ms-3">
+                        <span class="badge bg-{{ ticket.status }} mb-2 d-block">
+                            {% if ticket.status == 'open' %}
+                            <i class="bi bi-circle"></i>
+                            {% elif ticket.status == 'in_progress' %}
+                            <i class="bi bi-hourglass-split"></i>
+                            {% elif ticket.status == 'resolved' %}
+                            <i class="bi bi-check-circle"></i>
+                            {% else %}
+                            <i class="bi bi-x-circle"></i>
+                            {% endif %}
+                            {{ ticket.get_status_display }}
+                        </span>
+                        <span class="badge bg-{{ ticket.priority }}">
+                            {{ ticket.get_priority_display }}
+                        </span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        
+        <!-- Пагинация -->
+        {% if tickets.has_other_pages %}
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination justify-content-center mb-0">
+                    {% if tickets.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ tickets.previous_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                            <i class="bi bi-chevron-left"></i> Назад
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for num in tickets.paginator.page_range %}
+                        {% if tickets.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > tickets.number|add:'-3' and num < tickets.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                                {{ num }}
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if tickets.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ tickets.next_page_number }}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}{% if request.GET.priority %}&priority={{ request.GET.priority }}{% endif %}{% if request.GET.search %}&search={{ request.GET.search }}{% endif %}">
+                            Вперёд <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+    
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <h3 class="mt-4">
+                {% if request.GET.status or request.GET.priority or request.GET.search %}
+                Обращения не найдены
+                {% else %}
+                У вас пока нет обращений
+                {% endif %}
+            </h3>
+            <p class="text-muted mb-4">
+                {% if request.GET.status or request.GET.priority or request.GET.search %}
+                Попробуйте изменить параметры фильтрации
+                {% else %}
+                Если у вас есть вопрос или проблема, создайте обращение в поддержку
+                {% endif %}
+            </p>
+            {% if request.GET.status or request.GET.priority or request.GET.search %}
+            <a href="{% url 'support:list' %}" class="btn btn-outline-primary me-2">
+                <i class="bi bi-x-lg"></i> Сбросить фильтры
+            </a>
+            {% endif %}
+            <a href="{% url 'support:create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Создать обращение
+            </a>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Подсказка -->
+    <div class="card mt-4 border-info">
+        <div class="card-body">
+            <h6><i class="bi bi-lightbulb text-info"></i> Советы</h6>
+            <ul class="mb-0 small text-muted">
+                <li>Указывайте подробное описание проблемы для более быстрого решения</li>
+                <li>Прикрепляйте скриншоты при необходимости (в ответах)</li>
+                <li>Используйте приоритет "Критический" только для срочных проблем</li>
+                <li>Вы получите уведомление, когда появится ответ на ваше обращение</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+.ticket-item {
+    transition: background-color 0.2s;
+}
+.ticket-item:hover {
+    background-color: var(--bg-tertiary);
+}
+</style>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ lesson.title }} - {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Навигация по курсу -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a href="{% url 'courses:list' %}">Курсы</a>
+            </li>
+            <li class="breadcrumb-item">
+                <a href="{% url 'courses:detail' course.slug %}">{{ course.title }}</a>
+            </li>
+            <li class="breadcrumb-item active">{{ lesson.title }}</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <!-- Контент урока -->
+        <div class="col-lg-9">
+            <div class="card lesson-card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2 class="mb-0">
+                            <span class="badge bg-primary me-2">{{ lesson.order }}</span>
+                            {{ lesson.title }}
+                        </h2>
+                        {% if is_completed %}
+                        <span class="badge bg-success">
+                            <i class="bi bi-check-lg"></i> Пройден
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Видео -->
+                    {% if lesson.video_url %}
+                    <div class="lesson-video mb-4">
+                        <div class="ratio ratio-16x9">
+                            <iframe src="{{ lesson.video_url }}" allowfullscreen></iframe>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Контент -->
+                    <div class="lesson-content">
+                        {{ lesson.content|safe }}
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <!-- Предыдущий урок -->
+                        {% if prev_lesson %}
+                        <a href="{% url 'courses:lesson' course.slug prev_lesson.order %}" 
+                           class="btn btn-outline-primary">
+                            <i class="bi bi-chevron-left"></i> {{ prev_lesson.title|truncatechars:20 }}
+                        </a>
+                        {% else %}
+                        <div></div>
+                        {% endif %}
+                        
+                        <!-- Кнопка завершения -->
+                        {% if not is_completed %}
+                        <form method="post" action="{% url 'courses:complete_lesson' course.slug lesson.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-success btn-lg">
+                                {% if next_lesson %}
+                                Далее <i class="bi bi-chevron-right"></i>
+                                {% else %}
+                                Завершить курс <i class="bi bi-trophy"></i>
+                                {% endif %}
+                            </button>
+                        </form>
+                        {% else %}
+                            {% if next_lesson %}
+                            <a href="{% url 'courses:lesson' course.slug next_lesson.order %}" 
+                               class="btn btn-primary btn-lg">
+                                Далее <i class="bi bi-chevron-right"></i>
+                            </a>
+                            {% else %}
+                            <a href="{% url 'courses:complete' course.slug %}" 
+                               class="btn btn-success btn-lg">
+                                Завершение <i class="bi bi-trophy"></i>
+                            </a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Сайдбар с навигацией -->
+        <div class="col-lg-3">
+            <div class="card sticky-top" style="top: 80px;">
+                <div class="card-header">
+                    <h5 class="mb-0">Содержание</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    {% for l in course.lessons.all %}
+                    <a href="{% url 'courses:lesson' course.slug l.order %}" 
+                       class="list-group-item list-group-item-action {% if l == lesson %}active{% endif %}">
+                        <div class="d-flex align-items-center">
+                            {% if l in enrollment.completed_lessons.all %}
+                            <i class="bi bi-check-circle-fill text-success me-2"></i>
+                            {% else %}
+                            <span class="badge bg-secondary me-2">{{ l.order }}</span>
+                            {% endif %}
+                            <span class="text-truncate">{{ l.title }}</span>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+                <div class="card-footer">
+                    <div class="progress" style="height: 10px;">
+                        <div class="progress-bar" style="width: {{ progress }}%;"></div>
+                    </div>
+                    <small class="text-muted">Прогресс: {{ progress }}%</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

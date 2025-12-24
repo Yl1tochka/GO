@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Редактирование пользователя - Админ-панель{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">
+                        <i class="bi bi-pencil"></i> Редактирование: {{ edit_user.nickname }}
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Имя</label>
+                                <input type="text" name="first_name" class="form-control" 
+                                       value="{{ edit_user.first_name }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Фамилия</label>
+                                <input type="text" name="last_name" class="form-control" 
+                                       value="{{ edit_user.last_name }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Отчество</label>
+                                <input type="text" name="patronymic" class="form-control" 
+                                       value="{{ edit_user.patronymic }}">
+                            </div>
+                        </div>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" value="{{ edit_user.email }}" disabled>
+                                <small class="">Email нельзя изменить</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Возраст</label>
+                                <input type="number" name="age" class="form-control" 
+                                       value="{{ edit_user.age }}" min="1" max="120">
+                            </div>
+                        </div>
+                        
+                        {% if request.user.role == 'superuser' %}
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Роль</label>
+                                <select name="role" class="form-control">
+                                    <option value="user" {% if edit_user.role == 'user' %}selected{% endif %}>
+                                        Пользователь
+                                    </option>
+                                    <option value="admin" {% if edit_user.role == 'admin' %}selected{% endif %}>
+                                        Администратор
+                                    </option>
+                                    <option value="superuser" {% if edit_user.role == 'superuser' %}selected{% endif %}>
+                                        Суперпользователь
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Статус</label>
+                                <div class="form-check mt-2">
+                                    <input type="checkbox" name="is_approved" class="form-check-input" 
+                                           id="isApproved" {% if edit_user.is_approved %}checked{% endif %}>
+                                    <label class="form-check-label" for="isApproved">
+                                        Аккаунт активен
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'admin_panel:users_list' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Назад
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg"></i> Сохранить
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
